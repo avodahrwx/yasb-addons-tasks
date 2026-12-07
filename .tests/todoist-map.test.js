@@ -53,3 +53,15 @@ test("requests", () => {
     assert.deepEqual(map.createBody("Jot", "", false), { content: "Jot" })
     assert.deepEqual(map.createBody("Jot", "pw", true), { content: "Jot", project_id: "pw", due_string: "today" })
 })
+
+test("keepInRange: overdue and in-range kept, later dropped, undated per setting", () => {
+    const now = new Date(2026, 11, 6, 14, 0)
+    const tasks = [
+        { id: "overdue", due: new Date(2026, 11, 1, 9) },
+        { id: "edge", due: new Date(2026, 11, 9, 23, 0) },
+        { id: "later", due: new Date(2026, 11, 10) },
+        { id: "undated", due: null },
+    ]
+    assert.deepEqual(map.keepInRange(tasks, now, 3, true).map(t => t.id), ["overdue", "edge", "undated"])
+    assert.deepEqual(map.keepInRange(tasks, now, 3, false).map(t => t.id), ["overdue", "edge"])
+})

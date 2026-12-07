@@ -95,7 +95,8 @@ QtObject {
         }
         if (projectId !== "") {
             fetchAll(cursor => Map.projectTasksPath(projectId, cursor), Map.parseTasksPage, run,
-                (items, kind) => items === null ? fail(kind) : finish(items))
+                (items, kind) => items === null ? fail(kind)
+                    : finish(Map.keepInRange(items, new Date(), backend.daysAhead, backend.showUndated)))
             return
         }
         fetchAll(cursor => Map.filterPath(daysAhead, cursor), Map.parseTasksPage, run, (dated, kind) => {
@@ -108,6 +109,8 @@ QtObject {
                 return
             }
             const fromInbox = () => {
+                if (run !== backend.generation)
+                    return
                 const inbox = Map.inboxId(backend.projects)
                 if (inbox === "") {
                     finish(dated)
@@ -128,6 +131,10 @@ QtObject {
     }
 
     function complete(task: var, done: var) {
+        if (!configured) {
+            done(false)
+            return
+        }
         http.send("POST", Map.BASE + Map.completePath(task), token, null, result => {
             if (!result.ok) {
                 backend.errorKind = result.kind
@@ -138,6 +145,10 @@ QtObject {
     }
 
     function create(title: string, project: string, dueToday: bool, done: var) {
+        if (!configured) {
+            done(false)
+            return
+        }
         http.send("POST", Map.BASE + "/tasks", token, Map.createBody(title, project, dueToday), result => {
             if (!result.ok) {
                 backend.errorKind = result.kind

@@ -81,6 +81,10 @@ QtObject {
     }
 
     function complete(task: var, done: var) {
+        if (!configured) {
+            done(false)
+            return
+        }
         http.send("POST", Map.BASE + Map.completePath(task), token, null, result => {
             if (!result.ok) {
                 backend.errorKind = result.kind
@@ -91,6 +95,10 @@ QtObject {
     }
 
     function create(title: string, project: string, dueToday: bool, done: var) {
+        if (!configured) {
+            done(false)
+            return
+        }
         http.send("POST", Map.BASE + "/task", token, Map.createBody(title, project, dueToday, new Date()), result => {
             if (!result.ok) {
                 backend.errorKind = result.kind

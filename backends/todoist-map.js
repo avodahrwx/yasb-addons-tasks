@@ -102,8 +102,15 @@ function createBody(title, projectId, dueToday) {
     return body
 }
 
+// The tasks a refresh keeps: overdue ones and those due before the end of daysAhead days from now, and undated ones
+// when showUndated is on
+function keepInRange(tasks, now, daysAhead, showUndated) {
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysAhead + 1).getTime()
+    return tasks.filter(function (task) { return task.due === null ? showUndated : task.due.getTime() < end })
+}
+
 if (typeof module !== "undefined")
     module.exports = {
         BASE, WEB_URL, APP_URL, MAX_PAGES, parseDue, parseTask, parseTasksPage, parseProjectsPage, inboxId, filterPath,
-        projectTasksPath, projectsPath, completePath, createBody,
+        projectTasksPath, projectsPath, completePath, createBody, keepInRange,
     }

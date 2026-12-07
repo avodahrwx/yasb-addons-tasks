@@ -11,7 +11,7 @@ QtObject {
 
     property string serviceName
     property int timeout: 15000
-    // Requests still waiting: { request, started, settled }. Always reassigned, so the watchdog's binding sees it
+    // Requests still waiting: { request, started, settled, method, url, done }. Always reassigned, so the watchdog's binding sees it
     property var waiting: []
 
     readonly property Timer watchdog: Timer {
@@ -21,14 +21,14 @@ QtObject {
         onTriggered: client.expire()
     }
 
-    function settle(entry: var, result: var, method: string, url: string, done: var) {
+    function settle(entry: var, result: var) {
         if (entry.settled)
             return
         entry.settled = true
         waiting = waiting.filter(item => item !== entry)
         if (!result.ok)
-            console.warn(HttpLogic.logLine(serviceName, method, url, result.status))
-        done(result)
+            console.warn(HttpLogic.logLine(serviceName, entry.method, entry.url, result.status))
+        entry.done(result)
     }
 
     function send(method: string, url: string, token: string, body: var, done: var) {
@@ -37,7 +37,7 @@ QtObject {
         waiting = waiting.concat([entry])
         request.onreadystatechange = () => {
             if (request.readyState === XMLHttpRequest.DONE)
-                client.settle(entry, HttpLogic.classify(request.status, request.responseText), method, url, done)
+                client.settle(entry, HttpLogic.classify(request.status, request.responseText))
         }
         request.open(method, url)
         request.setRequestHeader("Authorization", "Bearer " + token)
@@ -54,7 +54,7 @@ QtObject {
         const now = Date.now()
         for (const entry of waiting.slice()) {
             if (now - entry.started >= timeout) {
-                settle(entry, HttpLogic.classify(0, ""), entry.method, entry.url, entry.done)
+                settle(entry, HttpLogic.classify(0, ""))
                 entry.request.abort()
             }
         }
