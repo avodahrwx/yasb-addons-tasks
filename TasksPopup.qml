@@ -16,10 +16,13 @@ ColumnLayout {
     // The last failed tick or add, until the next success
     property string actionError: ""
     property bool adding: false
+    // The rows last put in the model, as JSON
+    property string shownRows: ""
     readonly property var backend: TasksState.backend
     readonly property var config: TasksState.config
     readonly property var rows: Logic.group(TasksState.visibleTasks, new Date(TasksState.now), config.daysAhead, config.showUndated)
-    readonly property string where: TasksState.projectName !== "" ? TasksState.projectName : qsTr("Inbox")
+    readonly property string where: TasksState.projectName !== "" ? TasksState.projectName
+        : config.projectId !== "" && !TasksState.projectMissing ? qsTr("the project") : qsTr("Inbox")
     readonly property string errorText: actionError !== "" ? actionError : TasksState.error
 
     function focusQuickAdd() {
@@ -32,15 +35,26 @@ ColumnLayout {
     }
 
     // The model is rebuilt from rows, in their order, so ListView's sections follow it
+    // rows re-evaluates on every clock tick and refresh. Refilling the model resets the scroll position,
+    // so skip it when nothing changed and put the scroll back when something did
     function rebuild() {
         const now = new Date(TasksState.now)
-        taskModel.clear()
+        const items = []
         for (const row of rows)
-            taskModel.append({
+            items.push({
                 taskId: row.task.id, title: row.task.title, dueMs: row.task.due === null ? -1 : row.task.due.getTime(),
                 priority: row.task.priority, recurring: row.task.recurring, section: row.section,
                 dueKind: Logic.dueKind(row.task, row.section, now),
             })
+        const json = JSON.stringify(items)
+        if (json === shownRows)
+            return
+        shownRows = json
+        const scrolled = list.contentY
+        taskModel.clear()
+        for (const item of items)
+            taskModel.append(item)
+        list.contentY = Math.min(scrolled, Math.max(0, list.contentHeight - list.height))
     }
 
     function add() {
@@ -52,6 +66,7 @@ ColumnLayout {
             content.adding = false
             if (ok) {
                 quickAdd.clear()
+                quickAdd.forceActiveFocus()
                 content.actionError = ""
             } else {
                 content.actionError = qsTr("Couldn't add the task")
@@ -83,8 +98,9 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            text: content.backend.serviceName + " · " + (content.config.projectId === "" ? qsTr("All projects")
-                : TasksState.projectMissing ? qsTr("Project not found, showing all") : TasksState.projectName)
+            text: content.backend.serviceName + (content.config.projectId === "" ? " · " + qsTr("All projects")
+                : TasksState.projectMissing ? " · " + qsTr("Project not found, showing all")
+                : TasksState.projectName !== "" ? " · " + TasksState.projectName : "")
             elide: Text.ElideRight
             textFormat: Text.PlainText
             color: content.settings.popupTextColor
@@ -119,7 +135,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.margins: content.settings.popupPadding
         visible: content.backend.configured
-        enabled: !content.adding
+        readOnly: content.adding
         font: content.settings.popupFont
         placeholderText: content.config.quickAddDue === "today" ? qsTr("Add to %1 for today").arg(content.where)
             : qsTr("Add to %1").arg(content.where)
@@ -164,6 +180,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.margins: content.settings.popupPadding
         visible: content.backend.configured && list.count === 0
+            && !(TasksState.fetchedAt === 0 && TasksState.error !== "")
         wrapMode: Text.Wrap
         text: content.backend.busy && TasksState.fetchedAt === 0 ? qsTr("Reading...")
             : qsTr("Nothing due in the next %n day(s)", "", content.config.daysAhead)
