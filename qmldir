@@ -1,0 +1,5 @@
+singleton TasksState 1.0 TasksState.qml
+Tasks 1.0 Tasks.qml
+TasksPopup 1.0 TasksPopup.qml
+TaskRow 1.0 TaskRow.qml
+TasksTooltip 1.0 TasksTooltip.qml

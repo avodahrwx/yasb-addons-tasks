@@ -1,0 +1,172 @@
+pragma Singleton
+
+import QtQuick
+import Yasb
+import "backends"
+import "tasks-logic.js" as Logic
+import "backends/http-logic.js" as HttpLogic
+
+// The tasks every Tasks widget shows: one backend, one set of timers and one cache for every bar. Widgets hand it
+// their settings with configure(), and say when their popup opens and closes
+QtObject {
+    id: state
+
+    readonly property string cacheFile: "%LOCALAPPDATA%\\YASB\\avodahrwx.tasks.cache.json"
+    property var config: Logic.resolveSettings({}, Logic.DEFAULTS)
+    // False until the first configure(), which loads the cache and starts the first refresh
+    property bool started: false
+
+    readonly property TickTickBackend ticktick: TickTickBackend {
+        token: Environment.value("TICKTICK_TOKEN")
+        projectId: state.config.service === "ticktick" ? state.activeProjectId : ""
+        daysAhead: state.config.daysAhead
+        showUndated: state.config.showUndated
+    }
+    readonly property TodoistBackend todoist: TodoistBackend {
+        token: Environment.value("TODOIST_TOKEN")
+        projectId: state.config.service === "todoist" ? state.activeProjectId : ""
+        daysAhead: state.config.daysAhead
+        showUndated: state.config.showUndated
+    }
+    readonly property var backend: config.service === "todoist" ? todoist : ticktick
+    // The project the backend reads: the chosen one, or all projects once the service says it no longer exists
+    readonly property string activeProjectId: projectMissing ? "" : config.projectId
+
+    // The tasks shown: the last refresh's, or the cache's until the first refresh
+    property var tasks: []
+    property double fetchedAt: 0
+    // Ids of tasks ticked in a popup and waiting for the service, hidden from the list meanwhile
+    property var hidden: ({})
+    readonly property var visibleTasks: tasks.filter(task => hidden[task.id] !== true)
+    property int openPopups: 0
+    property int rateFailures: 0
+    // Set by a rejected token; refreshing stops until YASB reloads, which also rereads .env
+    property bool authFailed: false
+    // The time, kept current each minute, so tasks move between sections as the day goes on
+    property double now: Date.now()
+    readonly property string since: fetchedAt > 0
+        ? new Date(fetchedAt).toLocaleTimeString(Qt.locale(), Locale.ShortFormat) : ""
+    readonly property string error: backend.errorKind === "rate" && rateFailures < HttpLogic.RATE_NOTICE ? ""
+        : HttpLogic.message(backend.errorKind, backend.serviceName, since)
+    readonly property string projectName: Logic.projectName(backend.projects, config.projectId)
+    readonly property bool projectMissing: Logic.projectMissing(backend.projects, backend.projectsLoaded, config.projectId)
+
+    readonly property Connections backendEvents: Connections {
+        target: state.backend
+        function onRefreshed() { state.takeTasks() }
+        function onFailed(kind) { state.noteError(kind) }
+    }
+
+    readonly property Timer refreshTimer: Timer {
+        interval: HttpLogic.waitMs(state.openPopups > 0 ? state.config.popupRefresh * 1000
+            : state.config.backgroundInterval * 60000, state.rateFailures)
+        repeat: true
+        running: state.started && state.backend.configured && !state.authFailed
+            && (state.openPopups > 0 || state.config.backgroundRefresh)
+        onTriggered: state.refresh()
+    }
+
+    readonly property Timer clock: Timer {
+        interval: 60000
+        repeat: true
+        running: true
+        onTriggered: state.now = Date.now()
+    }
+
+    function refresh() {
+        if (backend.configured && !authFailed)
+            backend.refresh()
+    }
+
+    function takeTasks() {
+        tasks = backend.tasks
+        fetchedAt = Date.now()
+        now = fetchedAt
+        rateFailures = 0
+        if (!FileStore.write(cacheFile, Logic.toCache(config.service, config.projectId, fetchedAt, tasks)))
+            console.warn("Tasks: couldn't write the cache file")
+    }
+
+    function noteError(kind: string) {
+        if (kind === "auth")
+            authFailed = true
+        else if (kind === "rate")
+            rateFailures += 1
+    }
+
+    function loadCache() {
+        const cached = Logic.fromCache(FileStore.read(cacheFile), config.service, config.projectId)
+        tasks = cached !== null ? cached.tasks : []
+        fetchedAt = cached !== null ? cached.fetchedAt : 0
+    }
+
+    // A widget's resolved settings. Every bar's widget calls this; a change of service, project, range or the undated
+    // switch loads the matching cache and refreshes
+    function configure(next: var) {
+        if (started && JSON.stringify(next) === JSON.stringify(config))
+            return
+        const previous = config
+        config = next
+        const first = !started
+        started = true
+        if (first || previous.service !== next.service || previous.projectId !== next.projectId
+            || previous.daysAhead !== next.daysAhead || previous.showUndated !== next.showUndated) {
+            loadCache()
+            if (!backend.projectsLoaded)
+                backend.loadProjects(null)
+            refresh()
+        }
+    }
+
+    function popupOpened() {
+        openPopups += 1
+        if (!backend.projectsLoaded)
+            backend.loadProjects(null)
+        if (Date.now() - fetchedAt > config.popupRefresh * 1000)
+            refresh()
+    }
+
+    function popupClosed() {
+        openPopups = Math.max(0, openPopups - 1)
+    }
+
+    function setHidden(id: string, value: bool) {
+        const next = Object.assign({}, hidden)
+        if (value)
+            next[id] = true
+        else
+            delete next[id]
+        hidden = next
+    }
+
+    // Hides the task at once. On success it leaves the list and a refresh follows, which brings a recurring task back
+    // at its next date; on failure it shows again
+    function complete(task: var, done: var) {
+        setHidden(task.id, true)
+        backend.complete(task, ok => {
+            state.setHidden(task.id, false)
+            if (ok) {
+                state.tasks = state.tasks.filter(item => item.id !== task.id)
+                state.refresh()
+            }
+            done(ok)
+        })
+    }
+
+    function create(title: string, done: var) {
+        backend.create(title, config.projectId, config.quickAddDue === "today", ok => {
+            if (ok)
+                state.refresh()
+            done(ok)
+        })
+    }
+
+    // The desktop app when openIn says so and the service has one, otherwise the web app. A link scheme no app
+    // handles fails, and the web app opens instead
+    function openService() {
+        const web = backend.webUrl
+        const url = config.openIn === "app" && backend.appUrl !== "" ? backend.appUrl : web
+        if (!Qt.openUrlExternally(url) && url !== web)
+            Qt.openUrlExternally(web)
+    }
+}
