@@ -1,0 +1,8 @@
+{
+  "tasks": [
+    {"id": "b1", "projectId": "inbox123", "title": "Look into qmlls", "priority": 0, "status": 0, "kind": "TEXT"},
+    {"id": "b2", "projectId": "inbox123", "title": "Buy cat food", "priority": 1, "status": 0, "kind": "TEXT"},
+    {"id": "b3", "projectId": "inbox123", "title": "Dentist", "dueDate": "2026-12-10T14:00:00.000+0000", "isAllDay": false, "priority": 0, "status": 0, "kind": "TEXT"}
+  ],
+  "columns": []
+}

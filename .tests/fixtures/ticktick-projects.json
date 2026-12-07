@@ -1,0 +1,5 @@
+[
+  {"id": "p2", "name": "Home", "sortOrder": 200, "viewMode": "list", "kind": "TASK"},
+  {"id": "p1", "name": "Work", "sortOrder": -100, "viewMode": "list", "kind": "TASK"},
+  {"id": "p3", "name": "Old", "sortOrder": 0, "viewMode": "list", "kind": "TASK", "closed": true}
+]

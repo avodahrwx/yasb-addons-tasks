@@ -1,0 +1,6 @@
+[
+  {"id": "a1", "projectId": "p1", "title": "Water the plants", "startDate": "2026-05-25T15:00:00.000+0000", "dueDate": "2026-05-25T15:00:00.000+0000", "timeZone": "America/New_York", "isAllDay": false, "priority": 0, "repeatFlag": "RRULE:FREQ=DAILY", "repeatFrom": "2", "status": 0, "tags": [], "kind": "TEXT"},
+  {"id": "a2", "projectId": "p2", "title": "Pay rent", "dueDate": "2026-12-06T05:00:00.000+0000", "timeZone": "America/New_York", "isAllDay": true, "priority": 5, "status": 0, "kind": "TEXT"},
+  {"id": "a3", "projectId": "p1", "title": "Call the plumber", "dueDate": "2026-12-09T19:30:00.000+0000", "timeZone": "America/New_York", "isAllDay": false, "priority": 3, "status": 0, "kind": "TEXT"},
+  {"id": "a4", "projectId": "p1", "title": "Done already", "dueDate": "2026-12-06T15:00:00.000+0000", "isAllDay": false, "priority": 1, "status": 2, "kind": "TEXT"}
+]
