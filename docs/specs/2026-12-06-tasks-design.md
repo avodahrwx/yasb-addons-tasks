@@ -68,7 +68,9 @@ The addon folder, installed into `widgets\avodahrwx.tasks\`:
 | `tasks-logic.js` | Pure: grouping into Overdue, Today, Upcoming and No date, the badge count, sorting, the next task due. |
 | `backends/TickTickBackend.qml` | The TickTick backend. |
 | `backends/TodoistBackend.qml` | The Todoist backend. |
-| `backends/Http.js` | Shared by the backends: `request()`, the 15 second timeout, and the error shape. |
+| `TasksTooltip.qml` | The tooltip, styled like the popup, as Drives' tooltip is. |
+| `backends/HttpClient.qml` | Shared by the backends: sends requests and aborts any that take over 15 seconds, since Qt's `XMLHttpRequest` has no timeout. |
+| `backends/http-logic.js` | Pure: sorts a reply into ok or an error kind, the user's message for each kind, the wait after a 429, log lines. |
 | `backends/ticktick-map.js` | Pure: TickTick JSON to and from normalized tasks and requests. |
 | `backends/todoist-map.js` | Pure: Todoist JSON to and from normalized tasks and requests. |
 | `.tests/*.test.js` | `node --test` for every `.js` file. |
@@ -90,7 +92,8 @@ The addon folder, installed into `widgets\avodahrwx.tasks\`:
 - `tasks` (list): normalized tasks.
 - `projects` (list): `{id, name}`, in the service's order.
 - `busy` (bool): a request is running.
-- `error` (string): `""`, or one message for the user.
+- `errorKind` (string): `""` after a success, or `auth`, `offline`, `rate`, `bad` or `http`. `TasksState` turns it into
+  the user's message.
 - `configured` (bool): `token` isn't empty.
 - `serviceName` (string): "TickTick", "Todoist".
 - `webUrl` (string): the service's web app.
@@ -102,13 +105,13 @@ The addon folder, installed into `widgets\avodahrwx.tasks\`:
   `showUndated` is on, it also fetches the open tasks with no date: in `projectId`, or in the Inbox when `projectId` is
   `""`, since the Inbox is where jotted tasks wait to be sorted. Undated tasks in every project would be most of
   some people's lists.
-- `complete(task)`: completes one task.
-- `create(title, projectId, dueToday)`: creates a task with no date, or due today when `dueToday` is true; a
-  `projectId` of `""` puts it in the service's Inbox.
+- `complete(task, done)`: completes one task, then calls `done(ok)`.
+- `create(title, projectId, dueToday, done)`: creates a task with no date, or due today when `dueToday` is true; a
+  `projectId` of `""` puts it in the service's Inbox. Then calls `done(ok)`.
 - `loadProjects()`: fills `projects`.
 
-Each function reports its result through `error`, and `complete` and `create` also through a `finished(ok)` signal, so
-the popup can restore a row or keep a typed title.
+Each function reports a failure through `errorKind`, and `complete` and `create` also through `done(ok)`, so the popup
+can restore a row or keep a typed title.
 
 **A normalized task**:
 
@@ -129,9 +132,9 @@ Adding a backend means a `NameBackend.qml`, a `name-map.js` with its tests, and 
 ### TickTick
 
 - `refresh()`: `POST /task/filter` with the project (when set), open status, and due dates up to the end of
-  `daysAhead`. For undated tasks, `GET /project/{projectId}/data`, with TickTick's Inbox id for the Inbox, keeping the
-  tasks with no date. The filter body's field names and the Inbox's id are checked against the live API in the first
-  implementation task and recorded in `ticktick-map.js`, with a test on a real reply.
+  `daysAhead`: `{projectIds, endDate, status: [0]}`, with dates such as `2026-12-06T05:00:00.000+0000`. For undated
+  tasks, `GET /project/{projectId}/data`, or `GET /project/inbox/data` for the Inbox, keeping the tasks with no
+  `dueDate`. Both checked against the live API on 2026-12-06.
 - `complete(task)`: `POST /project/{projectId}/task/{taskId}/complete`.
 - `create(title, projectId, dueToday)`: `POST /task` with the title, the project when set, and an all-day due date
   of today when `dueToday`.
@@ -141,10 +144,10 @@ Adding a backend means a `NameBackend.qml`, a `name-map.js` with its tests, and 
 ### Todoist
 
 - `refresh()`: with a project, `GET /tasks?project_id=`, then keeps the tasks due within the range. Without one,
-  `GET /tasks/filter` with a query for overdue tasks and tasks due within `daysAhead` days, and for undated tasks
-  Todoist's `no date` filter, limited to the Inbox when no project is set. The exact queries are checked against the
-  live API in the first implementation task and recorded in `todoist-map.js`. Every list follows `cursor` until the
-  last page.
+  `GET /tasks/filter?query=overdue | next N days`. Undated tasks come from the project's list, or from
+  `GET /tasks?project_id=` with the Inbox's id (the project marked `inbox_project`) when no project is set. Every list
+  follows `cursor` until the last page. The query is confirmed in the live check, since there's no Todoist account to
+  test against before then.
 - `complete(task)`: `POST /tasks/{id}/close`.
 - `create(title, projectId, dueToday)`: `POST /tasks` with `content`, the project when set, and `due_string: "today"`
   when `dueToday`.
@@ -242,13 +245,14 @@ Addon.Tasks {
 
 **With Prefs**, `prefsItems` offers: service and project (choices; the project names come from `loadProjects()`),
 `daysAhead`, `showUndated`, `quickAddDue`, `openIn`, `backgroundRefresh`, `backgroundInterval` and `badgeStyle`. Colours and fonts stay out of the panel.
-Values from Prefs and from a wrapper combine the way they do in Drives and Displays, following Prefs' AUTHORS.md.
+A valid value from Prefs wins; otherwise the widget's own setting applies, from its default or a wrapper. The panel
+shows the widget's own setting as each entry's default.
 
 If the chosen project no longer exists, Tasks shows all projects and the header says "Project not found, showing all".
 
 ## Errors
 
-`Http.js` turns every failure into one `error` message:
+`http-logic.js` sorts every failure into a kind, and `TasksState` shows one message for it:
 
 | Case | The user sees | Tasks does |
 | --- | --- | --- |
@@ -267,8 +271,10 @@ Catelier ships Tasks:
 
 - `tools\sync-tasks.ps1` copies the addon into `catelier\widgets\avodahrwx.tasks`, and `tests/` checks the copy
   matches, as for Prefs, Displays and Drives.
-- `widgets\CatelierTasks\CatelierTasks.qml` wraps it: `hoverHighlight: true` for Taboret, and a `CatelierTooltip`.
-- `config.yaml`: `CatelierTasks` first in the primary bar's `status` pill, before Updates, GitHub and Notifications.
+- Like Drives, the addon itself declares `hoverHighlight: true` for Taboret and reads Purrlescence's extras with
+  fallbacks, so Catelier lists it directly, with no wrapper.
+- `config.yaml`: `avodahrwx.tasks` first in the primary bar's `status` pill, before Updates, GitHub and Notifications.
+- The repository's `docs` folder (specs and plans) isn't copied.
 - `README.md` and `docs/how-it-fits-together.md` list it, and the README says how to add a token to `.env`.
 
 ## Testing
@@ -278,7 +284,7 @@ Catelier ships Tasks:
     task due.
   - `ticktick-map.js` and `todoist-map.js`: real reply shapes (recorded once, with titles replaced), priority mapping,
     recurring flags, the request bodies.
-  - `Http.js` with a fake `XMLHttpRequest`: every row of the errors table, and paging.
+  - `http-logic.js`: every row of the errors table, the wait after repeated 429s, and log lines.
 - A test that the token never appears in a log line or in the cache file.
 - The YASB skill's `check.py` compiles every QML file against YASB.
 - The user checks it live: TickTick on their account, Todoist on a free account.
