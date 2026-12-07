@@ -29,6 +29,11 @@ QtObject {
         showUndated: state.config.showUndated
     }
     readonly property var backend: config.service === "todoist" ? todoist : ticktick
+    // The service's desktop app when it's installed where the backend expects it, otherwise ""
+    readonly property string appFile: {
+        const file = Logic.expandPath(backend.appPath, name => Environment.value(name))
+        return file !== "" && FileStore.exists(file) ? file : ""
+    }
     // The project the backend reads: the chosen one, or all projects once the service says it no longer exists
     readonly property string activeProjectId: projectMissing ? "" : config.projectId
 
@@ -178,7 +183,7 @@ QtObject {
     // handles fails, and the web app opens instead
     function openService() {
         const web = backend.webUrl
-        const url = config.openIn === "app" && backend.appUrl !== "" ? backend.appUrl : web
+        const url = config.openIn === "app" && appFile !== "" ? Logic.fileUrl(appFile) : web
         if (!Qt.openUrlExternally(url) && url !== web)
             Qt.openUrlExternally(web)
     }

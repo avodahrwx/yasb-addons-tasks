@@ -54,8 +54,8 @@ Item {
         property color overdueBadgeColor: theme.colors.critical
         property color badgeTextColor: theme.colors.textOnAccent
         property color textColor: theme.colors.textTertiary
-        property color problemColor: theme.colors.textDisabled
-        property color warningColor: theme.colors.warning
+        // The glyph turns into a warning sign in this colour when the token is missing or a refresh fails
+        property color problemColor: theme.colors.critical
         property color criticalColor: theme.colors.critical
         property color priorityHighColor: theme.colors.critical
         property color priorityMediumColor: theme.colors.warning
@@ -170,7 +170,7 @@ Item {
         : TasksState.error !== "" ? TasksState.error
         : next === null ? qsTr("Nothing due today")
         : next.title + ", " + nextWhen
-    readonly property string openHint: resolved.openIn === "app" && backend.appUrl !== ""
+    readonly property string openHint: resolved.openIn === "app" && TasksState.appFile !== ""
         ? qsTr("Right click opens the %1 app").arg(backend.serviceName)
         : qsTr("Right click opens %1 on the web").arg(backend.serviceName)
 
@@ -233,7 +233,7 @@ Item {
 
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
-        text: root.settings.icons.task
+        text: root.problem ? root.settings.icons.warning : root.settings.icons.task
         textFormat: Text.PlainText
         color: root.problem ? root.settings.problemColor : root.settings.textColor
         font.family: root.settings.iconFont.family
@@ -242,25 +242,24 @@ Item {
         font.pixelSize: root.settings.iconSize
     }
 
-    // The badge: a count or a dot at the glyph's top right, or a warning mark when something is wrong
+    // The badge: a count or a dot at the glyph's top right. A problem shows as the warning glyph instead
     Rectangle {
         readonly property bool dot: root.settings.badgeStyle === "dot"
 
-        visible: root.problem || root.badgeState.count > 0
+        visible: !root.problem && root.badgeState.count > 0
         x: glyph.x + glyph.width - width / 2 - 1
         y: glyph.y - 2
         height: dot ? 6 : 14
         width: dot ? 6 : Math.max(height, badgeText.implicitWidth + 6)
         radius: height / 2
-        color: root.problem ? root.settings.warningColor
-            : root.badgeState.overdue ? root.settings.overdueBadgeColor : root.settings.badgeColor
+        color: root.badgeState.overdue ? root.settings.overdueBadgeColor : root.settings.badgeColor
 
         Text {
             id: badgeText
 
             anchors.centerIn: parent
             visible: !parent.dot
-            text: root.problem ? "!" : root.badgeState.count > 99 ? "99+" : String(root.badgeState.count)
+            text: root.badgeState.count > 99 ? "99+" : String(root.badgeState.count)
             textFormat: Text.PlainText
             color: root.settings.badgeTextColor
             font.family: root.settings.popupFont.family

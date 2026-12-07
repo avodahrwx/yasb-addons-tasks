@@ -24,7 +24,8 @@ QtObject {
     readonly property string tokenName: "TICKTICK_TOKEN"
     readonly property string tokenHelp: qsTr("In the TickTick web app: your avatar, Settings, Account, API Token")
     readonly property string webUrl: Map.WEB_URL
-    readonly property string appUrl: Map.APP_URL
+    // The desktop app, with %NAME% variables; TasksState checks that it exists
+    readonly property string appPath: Map.APP_PATH
     // Counts refreshes, so the replies of an older one are dropped
     property int generation: 0
 

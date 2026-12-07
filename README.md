@@ -22,19 +22,20 @@ Tasks talks to your service with a personal API token, kept in YASB's `.env` fil
 - **Todoist:** in Todoist, go to **Settings**, **Integrations**, **Developer**, and copy the API token. Add the line
   `TODOIST_TOKEN=your-token`, and choose Todoist in the settings.
 
-Reload YASB after editing `.env`.
+Exit and start YASB again after editing `.env`. A reload keeps the token YASB already had.
 
 ## Using it
 
 - **Left click** opens the popup, with the cursor in the field at the top. Type a task and press Enter to add it.
 - **Tick a task** to complete it. A repeating task comes back at its next date.
-- **Right click** opens the TickTick or Todoist app, or its website when the app isn't installed.
+- **Right click** opens the TickTick or Todoist desktop app, or its website when the app isn't installed in its usual
+  folder (`C:\Program Files (x86)\TickTick` or `%LOCALAPPDATA%\Programs\todoist`).
 
 New tasks have no date by default and go to the chosen project, or your Inbox. The **No date** section lists the
 undated tasks in that project, or in the Inbox when all projects are shown, so jotted tasks wait there to be sorted.
 
 The badge counts what's overdue or due today, in red when anything is overdue. When the token is missing or the
-service can't be reached, the checklist dims and the badge shows `!`; the tooltip and the popup say why.
+service can't be reached, the checklist turns into a red warning sign; the tooltip and the popup say why.
 
 ## Settings
 

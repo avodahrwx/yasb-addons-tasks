@@ -118,3 +118,18 @@ test("cache: only task fields are written, so a token on a task object never rea
     const text = logic.toCache("ticktick", "", 1, [{ ...task({ id: "a" }), token: "secret-token-value" }])
     assert.ok(!text.includes("secret-token-value"))
 })
+
+test("expandPath fills %NAME% variables, and gives up when one is unset", () => {
+    const env = { LOCALAPPDATA: "C:\\Users\\me\\AppData\\Local", "ProgramFiles(x86)": "C:\\Program Files (x86)" }
+    const lookup = name => env[name]
+    assert.equal(logic.expandPath("%ProgramFiles(x86)%\\TickTick\\TickTick.exe", lookup),
+        "C:\\Program Files (x86)\\TickTick\\TickTick.exe")
+    assert.equal(logic.expandPath("%LOCALAPPDATA%\\Programs\\todoist\\Todoist.exe", lookup),
+        "C:\\Users\\me\\AppData\\Local\\Programs\\todoist\\Todoist.exe")
+    assert.equal(logic.expandPath("%NOPE%\\app.exe", lookup), "")
+})
+
+test("fileUrl turns a Windows path into a file URL", () => {
+    assert.equal(logic.fileUrl("C:\\Program Files (x86)\\TickTick\\TickTick.exe"),
+        "file:///C:/Program Files (x86)/TickTick/TickTick.exe")
+})

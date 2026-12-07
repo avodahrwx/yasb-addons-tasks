@@ -3,7 +3,8 @@
 
 var BASE = "https://api.todoist.com/api/v1"
 var WEB_URL = "https://app.todoist.com/app/"
-var APP_URL = "todoist://"
+// The desktop app's usual per-user install. Not checked on a PC with Todoist; a missing app opens the web instead
+var APP_PATH = "%LOCALAPPDATA%\\Programs\\todoist\\Todoist.exe"
 // A list stops after this many pages, so a reply that always has a next cursor can't loop forever
 var MAX_PAGES = 20
 
@@ -111,6 +112,6 @@ function keepInRange(tasks, now, daysAhead, showUndated) {
 
 if (typeof module !== "undefined")
     module.exports = {
-        BASE, WEB_URL, APP_URL, MAX_PAGES, parseDue, parseTask, parseTasksPage, parseProjectsPage, inboxId, filterPath,
+        BASE, WEB_URL, APP_PATH, MAX_PAGES, parseDue, parseTask, parseTasksPage, parseProjectsPage, inboxId, filterPath,
         projectTasksPath, projectsPath, completePath, createBody, keepInRange,
     }

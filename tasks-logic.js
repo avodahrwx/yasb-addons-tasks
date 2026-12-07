@@ -197,8 +197,24 @@ function fromCache(text, service, projectId) {
     }
 }
 
+// A path with %NAME% variables made absolute, using lookup(name) for each; "" when a variable is unset
+function expandPath(path, lookup) {
+    var missing = false
+    var out = path.replace(/%([^%]+)%/g, function (match, name) {
+        var value = lookup(name)
+        if (!value) missing = true
+        return value || ""
+    })
+    return missing ? "" : out
+}
+
+// A Windows path as a file URL, for Qt.openUrlExternally
+function fileUrl(path) {
+    return "file:///" + path.replace(/\\/g, "/")
+}
+
 if (typeof module !== "undefined")
     module.exports = {
         DEFAULTS, startOfDay, addDays, resolveSettings, sectionOf, group, badge, nextDue, dueKind, projectChoices,
-        projectName, projectMissing, toCache, fromCache,
+        projectName, projectMissing, toCache, fromCache, expandPath, fileUrl,
     }

@@ -162,8 +162,8 @@ Adding a backend means a `NameBackend.qml`, a `name-map.js` with its tests, and 
   - `badgeStyle: "count"`: a small pill with the number, like Windows taskbar badges.
   - `badgeStyle: "dot"`: a 6 px dot, as YASB's Notifications and GitHub widgets draw it.
   - Coloured `overdueBadgeColor` when anything is overdue, otherwise `badgeColor`.
-- When the token is missing or the last refresh failed, the glyph is drawn in `textSecondary` with a small warning
-  mark in place of the badge.
+- When the token is missing or the last refresh failed, the glyph becomes a warning sign in `problemColor`
+  (`theme.colors.critical`), with no badge. An `!` badge reads as the number 1.
 - Tooltip: the next task due ("Pay rent, 5 PM"), or "Nothing due today", or the error. A second line says "Right
   click opens the TickTick app" or "Right click opens TickTick on the web".
 
@@ -256,7 +256,7 @@ If the chosen project no longer exists, Tasks shows all projects and the header 
 
 | Case | The user sees | Tasks does |
 | --- | --- | --- |
-| No token | The how-to in the popup; the warning mark | Makes no requests |
+| No token | The how-to in the popup; the warning glyph | Makes no requests |
 | 401 or 403 | "TickTick rejected the token" | Stops refreshing until YASB reloads |
 | Offline or 15 s timeout | "Can't reach TickTick, showing tasks from 10:42" | Keeps the list; tries again on the next refresh |
 | 429 | Nothing at first | Doubles the wait before the next refresh, up to 30 minutes; back to normal after a success |

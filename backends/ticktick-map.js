@@ -3,7 +3,8 @@
 
 var BASE = "https://api.ticktick.com/open/v1"
 var WEB_URL = "https://ticktick.com/webapp/"
-var APP_URL = "ticktick://"
+// The desktop app, started directly: its ticktick:// link only reaches a running TickTick, which ignores it
+var APP_PATH = "%ProgramFiles(x86)%\\TickTick\\TickTick.exe"
 
 // TickTick's priorities 0, 1, 3, 5 as 0 to 3
 var PRIORITY = { 0: 0, 1: 1, 3: 2, 5: 3 }
@@ -96,6 +97,6 @@ function createBody(title, projectId, dueToday, now) {
 
 if (typeof module !== "undefined")
     module.exports = {
-        BASE, WEB_URL, APP_URL, parseDate, formatDate, parseTask, parseTasks, parseUndated, parseProjects, filterBody,
+        BASE, WEB_URL, APP_PATH, parseDate, formatDate, parseTask, parseTasks, parseUndated, parseProjects, filterBody,
         undatedPath, completePath, createBody,
     }
