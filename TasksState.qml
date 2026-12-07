@@ -51,6 +51,12 @@ QtObject {
     readonly property string projectName: Logic.projectName(backend.projects, config.projectId)
     readonly property bool projectMissing: Logic.projectMissing(backend.projects, backend.projectsLoaded, config.projectId)
 
+    // A deleted project drops the list to all projects, so fetch that list now rather than at the next timer tick
+    onProjectMissingChanged: {
+        if (projectMissing && started)
+            refresh()
+    }
+
     readonly property Connections backendEvents: Connections {
         target: state.backend
         function onRefreshed() { state.takeTasks() }
@@ -74,7 +80,7 @@ QtObject {
     }
 
     function refresh() {
-        if (backend.configured && !authFailed)
+        if (started && backend.configured && !authFailed)
             backend.refresh()
     }
 
@@ -109,6 +115,11 @@ QtObject {
         config = next
         const first = !started
         started = true
+        // A token one service rejected says nothing about the other
+        if (!first && previous.service !== next.service) {
+            authFailed = false
+            rateFailures = 0
+        }
         if (first || previous.service !== next.service || previous.projectId !== next.projectId
             || previous.daysAhead !== next.daysAhead || previous.showUndated !== next.showUndated) {
             loadCache()
@@ -154,7 +165,7 @@ QtObject {
     }
 
     function create(title: string, done: var) {
-        backend.create(title, config.projectId, config.quickAddDue === "today", ok => {
+        backend.create(title, activeProjectId, config.quickAddDue === "today", ok => {
             if (ok)
                 state.refresh()
             done(ok)
