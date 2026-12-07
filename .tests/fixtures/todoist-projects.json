@@ -1,0 +1,7 @@
+{
+  "results": [
+    {"id": "in1", "name": "Inbox", "inbox_project": true},
+    {"id": "pw", "name": "Work"}
+  ],
+  "next_cursor": null
+}

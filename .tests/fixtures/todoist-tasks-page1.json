@@ -1,0 +1,7 @@
+{
+  "results": [
+    {"id": "6X1", "project_id": "in1", "content": "Renew passport", "priority": 4, "checked": false, "due": {"date": "2026-12-05", "timezone": null, "string": "Dec 5", "lang": "en", "is_recurring": false}},
+    {"id": "6X2", "project_id": "pw", "content": "Standup", "priority": 1, "checked": false, "due": {"date": "2026-12-06T09:30:00", "timezone": null, "string": "every weekday 9:30", "lang": "en", "is_recurring": true}}
+  ],
+  "next_cursor": "c2"
+}
