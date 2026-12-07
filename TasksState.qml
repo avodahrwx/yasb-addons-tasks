@@ -51,10 +51,12 @@ QtObject {
     readonly property string projectName: Logic.projectName(backend.projects, config.projectId)
     readonly property bool projectMissing: Logic.projectMissing(backend.projects, backend.projectsLoaded, config.projectId)
 
-    // A deleted project drops the list to all projects, so fetch that list now rather than at the next timer tick
+    // A deleted project drops the list to all projects, so fetch that list rather than waiting for the next timer tick.
+    // The call is deferred because Qt does not order a property's listeners: the backends' projectId bindings
+    // switch to "" in their own handlers, so the refresh runs once the backend has already moved to all projects.
     onProjectMissingChanged: {
         if (projectMissing && started)
-            refresh()
+            Qt.callLater(state.refresh)
     }
 
     readonly property Connections backendEvents: Connections {
