@@ -48,7 +48,11 @@ Checked on 2026-12-06:
 ## The mouse button convention
 
 As in Catelier's other widgets: left click opens the popup, and Enter and Space do the same. Right click opens the
-service's web app in the browser; the tooltip says so. No middle click or wheel action.
+service: its desktop app or its web app, as `openIn` says; the tooltip says which. No middle click or wheel action.
+
+The desktop app opens through its link scheme with `Qt.openUrlExternally` (`ticktick://`, checked on 2026-12-06 with
+TickTick's Windows app installed; `todoist://`, checked in the live test). When no app handles the scheme, the call
+returns false and Tasks opens the web app instead.
 
 ## Files
 
@@ -90,6 +94,7 @@ The addon folder, installed into `widgets\avodahrwx.tasks\`:
 - `configured` (bool): `token` isn't empty.
 - `serviceName` (string): "TickTick", "Todoist".
 - `webUrl` (string): the service's web app.
+- `appUrl` (string): the desktop app's link scheme, or `""` for a service without one.
 
 **Functions**:
 
@@ -157,13 +162,14 @@ Adding a backend means a `NameBackend.qml`, a `name-map.js` with its tests, and 
 - When the token is missing or the last refresh failed, the glyph is drawn in `textSecondary` with a small warning
   mark in place of the badge.
 - Tooltip: the next task due ("Pay rent, 5 PM"), or "Nothing due today", or the error. A second line says "Right
-  click opens TickTick".
+  click opens the TickTick app" or "Right click opens TickTick on the web".
 
 ### The popup
 
 A `BackdropPopup`, following the YASB skill's popup rules.
 
-- **Header**: "TickTick · All projects" (or the project's name), a refresh button, and an open-in-browser button.
+- **Header**: "TickTick · All projects" (or the project's name), a refresh button, and an open button that does
+  what a right click does.
 - **Quick-add**: a text field, focused when the popup opens. Enter creates the task in the chosen project, or the
   Inbox, with no date, or due today when `quickAddDue` is `"today"`. The field's placeholder says where it goes
   ("Add to Inbox"). The field clears when the service confirms; on failure the title stays and the error line shows.
@@ -210,6 +216,7 @@ In `Tasks.qml`'s `component Settings`, each with its default:
 | `popupRefresh` | `60` | Seconds, 15 to 600 |
 | `backgroundRefresh` | `true` | |
 | `backgroundInterval` | `10` | Minutes, 1 to 120 |
+| `openIn` | `"app"` | `"app"` (the desktop app, or the web app when there's none) or `"web"` |
 | `hideWhenEmpty` | `false` | Off, so quick-add is always one click away |
 | `badgeStyle` | `"count"` | `"count"` or `"dot"` |
 | `badgeColor` | `theme.colors.warning` | |
@@ -234,7 +241,7 @@ Addon.Tasks {
 ```
 
 **With Prefs**, `prefsItems` offers: service and project (choices; the project names come from `loadProjects()`),
-`daysAhead`, `showUndated`, `quickAddDue`, `backgroundRefresh`, `backgroundInterval` and `badgeStyle`. Colours and fonts stay out of the panel.
+`daysAhead`, `showUndated`, `quickAddDue`, `openIn`, `backgroundRefresh`, `backgroundInterval` and `badgeStyle`. Colours and fonts stay out of the panel.
 Values from Prefs and from a wrapper combine the way they do in Drives and Displays, following Prefs' AUTHORS.md.
 
 If the chosen project no longer exists, Tasks shows all projects and the header says "Project not found, showing all".
