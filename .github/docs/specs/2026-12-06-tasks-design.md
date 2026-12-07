@@ -274,7 +274,7 @@ Catelier ships Tasks:
 - Like Drives, the addon itself declares `hoverHighlight: true` for Taboret and reads Purrlescence's extras with
   fallbacks, so Catelier lists it directly, with no wrapper.
 - `config.yaml`: `avodahrwx.tasks` first in the primary bar's `status` pill, before Updates, GitHub and Notifications.
-- The repository's `docs` folder (specs and plans) isn't copied.
+- The repository's `.github` folder, which holds the specs and plans, isn't copied, like every dot folder.
 - `README.md` and `docs/how-it-fits-together.md` list it, and the README says how to add a token to `.env`.
 
 ## Testing
