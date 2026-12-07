@@ -50,9 +50,10 @@ Checked on 2026-12-06:
 As in Catelier's other widgets: left click opens the popup, and Enter and Space do the same. Right click opens the
 service: its desktop app or its web app, as `openIn` says; the tooltip says which. No middle click or wheel action.
 
-The desktop app opens through its link scheme with `Qt.openUrlExternally` (`ticktick://`, checked on 2026-12-06 with
-TickTick's Windows app installed; `todoist://`, checked in the live test). When no app handles the scheme, the call
-returns false and Tasks opens the web app instead.
+The desktop app is started from its file with `Qt.openUrlExternally` (`%ProgramFiles(x86)%\TickTick\TickTick.exe`,
+`%LOCALAPPDATA%\Programs\todoist\Todoist.exe`), not through a link scheme: the `ticktick://` link only reaches a
+running TickTick, which ignores it. `TasksState.appFile` checks that the file exists. When it doesn't, or the call
+returns false, Tasks opens the web app instead.
 
 ## Files
 
@@ -97,7 +98,7 @@ The addon folder, installed into `widgets\avodahrwx.tasks\`:
 - `configured` (bool): `token` isn't empty.
 - `serviceName` (string): "TickTick", "Todoist".
 - `webUrl` (string): the service's web app.
-- `appUrl` (string): the desktop app's link scheme, or `""` for a service without one.
+- `appPath` (string): the desktop app's executable, with `%NAME%` variables that `TasksState.appFile` expands and checks.
 
 **Functions**:
 

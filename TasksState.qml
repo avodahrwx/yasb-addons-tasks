@@ -163,24 +163,23 @@ QtObject {
         setHidden(task.id, true)
         backend.complete(task, ok => {
             state.setHidden(task.id, false)
-            if (ok) {
+            if (ok)
                 state.tasks = state.tasks.filter(item => item.id !== task.id)
-                state.refresh()
-            }
+            // A failed tick may be a task already completed elsewhere, so refresh then too
+            state.refresh()
             done(ok)
         })
     }
 
     function create(title: string, done: var) {
         backend.create(title, activeProjectId, config.quickAddDue === "today", ok => {
-            if (ok)
-                state.refresh()
+            state.refresh()
             done(ok)
         })
     }
 
-    // The desktop app when openIn says so and the service has one, otherwise the web app. A link scheme no app
-    // handles fails, and the web app opens instead
+    // The desktop app when openIn says so and it's installed, otherwise the web app. The app is started from its
+    // file; if the system can't open it, the web app opens instead
     function openService() {
         const web = backend.webUrl
         const url = config.openIn === "app" && appFile !== "" ? Logic.fileUrl(appFile) : web

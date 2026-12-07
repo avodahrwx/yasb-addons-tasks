@@ -30,7 +30,8 @@ function formatDate(date) {
 function parseTask(raw) {
     if (raw === null || typeof raw !== "object" || raw.status !== 0 || typeof raw.id !== "string")
         return null
-    var due = parseDate(raw.dueDate)
+    // A timed task with a duration has an end in dueDate; its start is when it's due
+    var due = parseDate(raw.isAllDay !== true && raw.startDate && raw.dueDate ? raw.startDate : raw.dueDate)
     var allDay = due !== null && raw.isAllDay === true
     return {
         id: raw.id,

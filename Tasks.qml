@@ -133,7 +133,7 @@ Item {
           choices: [{ value: "ticktick", label: "TickTick" }, { value: "todoist", label: "Todoist" }],
           hint: qsTr("Its token goes in YASB's .env file") },
         { label: qsTr("Project"), key: "projectId", type: "choice", default: defaults.projectId,
-          choices: Logic.projectChoices(TasksState.backend.projects, qsTr("All projects"), defaults.projectId,
+          choices: Logic.projectChoices(TasksState.backend.projects, qsTr("All projects"), resolved.projectId,
               qsTr("Project not found")) },
         { label: qsTr("Upcoming"), key: "daysAhead", type: "number", min: 1, max: 30, step: 1, unit: qsTr("days"),
           default: defaults.daysAhead },
@@ -210,7 +210,12 @@ Item {
     Keys.onSpacePressed: togglePopup()
 
     // The popup is a separate window, so hide it when the widget is destroyed
-    Component.onDestruction: popup.hide()
+    Component.onDestruction: {
+        // Hiding it from here wouldn't count it as closed, so the faster popup refresh would stay on
+        if (popup.visible)
+            TasksState.popupClosed()
+        popup.hide()
+    }
 
     // Hides the popup with the bar, and keeps it next to the widget when the bar moves or the popup grows
     Connections {

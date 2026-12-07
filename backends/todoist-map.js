@@ -8,7 +8,7 @@ var APP_PATH = "%LOCALAPPDATA%\\Programs\\todoist\\Todoist.exe"
 // A list stops after this many pages, so a reply that always has a next cursor can't loop forever
 var MAX_PAGES = 20
 
-var DUE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:?\d{2})?)?$/
+var DUE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/
 
 // Todoist's due: "2026-12-06" for a whole day, "2026-12-06T09:30:00" for a time in the user's own time zone,
 // "2026-12-06T17:00:00Z" for a fixed time. A datetime field, when present, wins over date
@@ -76,9 +76,10 @@ function withCursor(path, cursor) {
     return path + (cursor !== "" ? "&cursor=" + encodeURIComponent(cursor) : "")
 }
 
-// GET /tasks/filter: overdue tasks and those due in the next daysAhead days
+// GET /tasks/filter: overdue tasks and those due through today plus daysAhead days. Todoist's "next N days" counts
+// today as the first, so it asks for one more than daysAhead
 function filterPath(daysAhead, cursor) {
-    return withCursor("/tasks/filter?query=" + encodeURIComponent("overdue | next " + daysAhead + " days") + "&limit=200", cursor)
+    return withCursor("/tasks/filter?query=" + encodeURIComponent("overdue | next " + (daysAhead + 1) + " days") + "&limit=200", cursor)
 }
 
 function projectTasksPath(projectId, cursor) {

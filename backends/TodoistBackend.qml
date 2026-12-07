@@ -4,7 +4,7 @@ import QtQuick
 import "todoist-map.js" as Map
 
 // Todoist through its API v1, with a personal token. Follows the backend contract in
-// .github/docs/specs/2026-12-06-tasks-design.md. With a project, every task in it; without one, overdue and upcoming tasks
+// the design spec in the addon's repository. With a project, every task in it; without one, overdue and upcoming tasks
 // from the filter, and the undated ones from the Inbox. Lists are read page by page
 QtObject {
     id: backend
@@ -105,8 +105,9 @@ QtObject {
                 fail(kind)
                 return
             }
+            const inRange = list => Map.keepInRange(list, new Date(), backend.daysAhead, backend.showUndated)
             if (!backend.showUndated) {
-                finish(dated)
+                finish(inRange(dated))
                 return
             }
             const fromInbox = () => {
@@ -114,14 +115,14 @@ QtObject {
                     return
                 const inbox = Map.inboxId(backend.projects)
                 if (inbox === "") {
-                    finish(dated)
+                    finish(inRange(dated))
                     return
                 }
                 backend.fetchAll(cursor => Map.projectTasksPath(inbox, cursor), Map.parseTasksPage, run, (all, failed) => {
                     if (all === null)
                         fail(failed)
                     else
-                        finish(dated.concat(all.filter(task => task.due === null)))
+                        finish(inRange(dated).concat(all.filter(task => task.due === null)))
                 })
             }
             if (backend.projectsLoaded)
@@ -138,7 +139,9 @@ QtObject {
         }
         http.send("POST", Map.BASE + Map.completePath(task), token, null, result => {
             if (!result.ok) {
-                backend.errorKind = result.kind
+                // Only a rejected token puts the bar in its problem state; the popup reports the other kinds itself
+                if (result.kind === "auth")
+                    backend.errorKind = "auth"
                 backend.failed(result.kind)
             }
             done(result.ok)
@@ -152,7 +155,9 @@ QtObject {
         }
         http.send("POST", Map.BASE + "/tasks", token, Map.createBody(title, project, dueToday), result => {
             if (!result.ok) {
-                backend.errorKind = result.kind
+                // Only a rejected token puts the bar in its problem state; the popup reports the other kinds itself
+                if (result.kind === "auth")
+                    backend.errorKind = "auth"
                 backend.failed(result.kind)
             }
             done(result.ok)

@@ -114,6 +114,28 @@ test("cache: a round trip, and nothing from another service or project", () => {
     assert.equal(logic.fromCache("{not json", "ticktick", "p1"), null)
 })
 
+test("cache: entries that aren't tasks are skipped, and a bad due date becomes null", () => {
+    const good = { id: "a", projectId: "p1", title: "T", due: "not a date", allDay: false, priority: 0, recurring: false }
+    const text = JSON.stringify({ version: 1, service: "ticktick", projectId: "", fetchedAt: 1,
+        tasks: [null, 5, "x", { title: "no id" }, { id: 7 }, good] })
+    const back = logic.fromCache(text, "ticktick", "")
+    assert.deepEqual(back.tasks.map(t => t.id), ["a"])
+    assert.equal(back.tasks[0].due, null)
+})
+
+test("days across the November 2026 clock change are whole days", () => {
+    const before = new Date(2026, 9, 31, 20, 0)
+    const next = logic.addDays(before, 1)
+    assert.deepEqual([next.getMonth(), next.getDate(), next.getHours()], [10, 1, 0])
+    const later = logic.addDays(before, 2)
+    assert.deepEqual([later.getMonth(), later.getDate(), later.getHours()], [10, 2, 0])
+    const now = new Date(2026, 10, 1, 9, 0)
+    assert.equal(logic.sectionOf(task({ due: new Date(2026, 10, 1, 23, 30) }), now, 7), "today")
+    assert.equal(logic.sectionOf(task({ due: new Date(2026, 10, 2, 0, 30) }), now, 7), "upcoming")
+    assert.equal(logic.sectionOf(task({ due: new Date(2026, 10, 8, 23, 30) }), now, 7), "upcoming")
+    assert.equal(logic.sectionOf(task({ due: new Date(2026, 10, 9, 0, 30) }), now, 7), "")
+})
+
 test("cache: only task fields are written, so a token on a task object never reaches the file", () => {
     const text = logic.toCache("ticktick", "", 1, [{ ...task({ id: "a" }), token: "secret-token-value" }])
     assert.ok(!text.includes("secret-token-value"))

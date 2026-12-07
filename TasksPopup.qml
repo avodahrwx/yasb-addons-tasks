@@ -74,11 +74,17 @@ ColumnLayout {
         })
     }
 
-    function tick(taskId: string) {
+    // done(ok) tells the row whether the tick held, so it can uncheck its box when it didn't
+    function tick(taskId: string, done: var) {
         const task = TasksState.visibleTasks.find(item => item.id === taskId)
-        if (task === undefined)
+        if (task === undefined) {
+            done(false)
             return
-        TasksState.complete(task, ok => content.actionError = ok ? "" : qsTr("Couldn't complete the task"))
+        }
+        TasksState.complete(task, ok => {
+            content.actionError = ok ? "" : qsTr("Couldn't complete the task")
+            done(ok)
+        })
     }
 
     onRowsChanged: rebuild()
@@ -170,9 +176,14 @@ ColumnLayout {
             }
         }
         delegate: TaskRow {
+            id: taskRow
+
             width: ListView.view.width
             settings: content.settings
-            onTicked: taskId => content.tick(taskId)
+            onTicked: taskId => content.tick(taskId, ok => {
+                if (!ok)
+                    taskRow.reset()
+            })
         }
     }
 

@@ -24,6 +24,11 @@ Item {
     readonly property string dueText: dueKind === "time" ? new Date(dueMs).toLocaleTimeString(Qt.locale(), Locale.ShortFormat)
         : dueKind === "date" ? new Date(dueMs).toLocaleDateString(Qt.locale(), "ddd d MMM") : ""
 
+    // Unchecks the box, for a tick the service refused or a task that's already gone
+    function reset() {
+        check.checked = false
+    }
+
     implicitHeight: Math.max(check.implicitHeight, 32)
 
     HoverHandler {

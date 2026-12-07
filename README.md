@@ -3,6 +3,7 @@
 A [YASB](https://github.com/amnweb/yasb) 3 widget for your todo list. The bar shows a checklist with a badge for
 what's overdue or due today. Its popup lists your overdue, today's, upcoming and undated tasks to tick off, under a
 field for jotting new ones. It works with [TickTick](https://ticktick.com) and [Todoist](https://todoist.com).
+Todoist support follows Todoist's API documentation and hasn't yet been tested against a live account.
 
 ## Install
 
@@ -20,7 +21,7 @@ Tasks talks to your service with a personal API token, kept in YASB's `.env` fil
 - **TickTick:** in the TickTick web app, click your avatar, then **Settings**, **Account**, **API Token**. Add the
   line `TICKTICK_TOKEN=your-token`.
 - **Todoist:** in Todoist, go to **Settings**, **Integrations**, **Developer**, and copy the API token. Add the line
-  `TODOIST_TOKEN=your-token`, and choose Todoist in the settings.
+  `TODOIST_TOKEN=your-token`, and choose Todoist in the settings. Todoist subtasks show as ordinary tasks.
 
 Exit and start YASB again after editing `.env`. A reload keeps the token YASB already had.
 
@@ -29,7 +30,8 @@ Exit and start YASB again after editing `.env`. A reload keeps the token YASB al
 - **Left click** opens the popup, with the cursor in the field at the top. Type a task and press Enter to add it.
 - **Tick a task** to complete it. A repeating task comes back at its next date.
 - **Right click** opens the TickTick or Todoist desktop app, or its website when the app isn't installed in its usual
-  folder (`C:\Program Files (x86)\TickTick` or `%LOCALAPPDATA%\Programs\todoist`).
+  folder (`C:\Program Files (x86)\TickTick` or `%LOCALAPPDATA%\Programs\todoist`). Installing the app takes
+  effect after YASB restarts.
 
 New tasks have no date by default and go to the chosen project, or your Inbox. The **No date** section lists the
 undated tasks in that project, or in the Inbox when all projects are shown, so jotted tasks wait there to be sorted.
@@ -62,10 +64,10 @@ Addon.Tasks {
 | `showUndated` | `true` | The No date section |
 | `quickAddDue` | `"none"` | `"none"` adds tasks with no date; `"today"` makes them due today |
 | `openIn` | `"app"` | What a right click opens: `"app"` or `"web"` |
-| `popupRefresh` | `60` | Seconds between refreshes while the popup is open |
+| `popupRefresh` | `60` | Seconds between refreshes while the popup is open, 15 to 600 |
 | `backgroundRefresh` | `true` | Refresh while the popup is closed |
-| `backgroundInterval` | `10` | Minutes between those refreshes |
-| `hideWhenEmpty` | `false` | Hide the button when nothing is due |
+| `backgroundInterval` | `10` | Minutes between those refreshes, 1 to 120 |
+| `hideWhenEmpty` | `false` | Hide the button when nothing is due; it stays visible when there's a problem |
 | `badgeStyle` | `"count"` | `"count"` or `"dot"` |
 
 Colours and fonts come from your theme, and each has a setting of its own in `Tasks.qml`.
@@ -74,7 +76,8 @@ Colours and fonts come from your theme, and each has a setting of its own in `Ta
 
 Tasks sends requests only to the service you choose, `api.ticktick.com` or `api.todoist.com`, with your token. It
 keeps the last list it read in `%LOCALAPPDATA%\YASB\avodahrwx.tasks.cache.json`, so the badge shows as soon as YASB
-starts. YASB's log gets a line when a request fails, with the address and status, never your token or your tasks.
+starts. YASB's log gets a line when a request fails, with the service, method, path and status, never your token
+or your tasks.
 
 ## Development
 

@@ -12,6 +12,8 @@ test("due dates: a whole day, a local time, a fixed time, and datetime when it's
     assert.deepEqual(map.parseDue({ date: "2026-12-06T09:30:00" }), { date: new Date(2026, 11, 6, 9, 30), allDay: false })
     assert.equal(map.parseDue({ date: "2026-12-08T17:00:00Z" }).date.toISOString(), "2026-12-08T17:00:00.000Z")
     assert.equal(map.parseDue({ date: "2026-12-08", datetime: "2026-12-08T17:00:00Z" }).allDay, false)
+    assert.equal(map.parseDue({ date: "2026-12-06T09:30:00.123456" }).date.getTime(), new Date(2026, 11, 6, 9, 30).getTime())
+    assert.equal(map.parseDue({ datetime: "2026-12-08T17:00:00.000Z" }).date.toISOString(), "2026-12-08T17:00:00.000Z")
     assert.equal(map.parseDue(null), null)
     assert.equal(map.parseDue({ date: "next week" }), null)
 })
@@ -45,13 +47,21 @@ test("projects: the Inbox is marked and found", () => {
 })
 
 test("requests", () => {
-    assert.equal(map.filterPath(7, ""), "/tasks/filter?query=overdue%20%7C%20next%207%20days&limit=200")
-    assert.equal(map.filterPath(3, "c 2"), "/tasks/filter?query=overdue%20%7C%20next%203%20days&limit=200&cursor=c%202")
+    assert.equal(map.filterPath(7, ""), "/tasks/filter?query=overdue%20%7C%20next%208%20days&limit=200")
+    assert.equal(map.filterPath(3, "c 2"), "/tasks/filter?query=overdue%20%7C%20next%204%20days&limit=200&cursor=c%202")
     assert.equal(map.projectTasksPath("pw", ""), "/tasks?project_id=pw&limit=200")
     assert.equal(map.projectsPath("c2"), "/projects?limit=200&cursor=c2")
     assert.equal(map.completePath({ id: "6X1" }), "/tasks/6X1/close")
     assert.deepEqual(map.createBody("Jot", "", false), { content: "Jot" })
     assert.deepEqual(map.createBody("Jot", "pw", true), { content: "Jot", project_id: "pw", due_string: "today" })
+})
+
+test("filterPath asks for one day more than daysAhead, since Todoist counts today as the first", () => {
+    assert.ok(decodeURIComponent(map.filterPath(1, "")).includes("next 2 days"))
+    const now = new Date(2026, 11, 6, 14, 0)
+    const lastDay = { id: "last", due: new Date(2026, 11, 13, 9) }
+    const beyond = { id: "beyond", due: new Date(2026, 11, 14, 9) }
+    assert.deepEqual(map.keepInRange([lastDay, beyond], now, 7, true).map(t => t.id), ["last"])
 })
 
 test("keepInRange: overdue and in-range kept, later dropped, undated per setting", () => {

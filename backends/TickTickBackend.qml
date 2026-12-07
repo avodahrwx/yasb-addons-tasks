@@ -4,7 +4,7 @@ import QtQuick
 import "ticktick-map.js" as Map
 
 // TickTick through its Open API, with a personal token. Follows the backend contract in
-// .github/docs/specs/2026-12-06-tasks-design.md: tasks due up to daysAhead days ahead from POST /task/filter, and the undated
+// the design spec in the addon's repository: tasks due up to daysAhead days ahead from POST /task/filter, and the undated
 // ones from the project's data, or the Inbox's
 QtObject {
     id: backend
@@ -88,7 +88,9 @@ QtObject {
         }
         http.send("POST", Map.BASE + Map.completePath(task), token, null, result => {
             if (!result.ok) {
-                backend.errorKind = result.kind
+                // Only a rejected token puts the bar in its problem state; the popup reports the other kinds itself
+                if (result.kind === "auth")
+                    backend.errorKind = "auth"
                 backend.failed(result.kind)
             }
             done(result.ok)
@@ -102,7 +104,9 @@ QtObject {
         }
         http.send("POST", Map.BASE + "/task", token, Map.createBody(title, project, dueToday, new Date()), result => {
             if (!result.ok) {
-                backend.errorKind = result.kind
+                // Only a rejected token puts the bar in its problem state; the popup reports the other kinds itself
+                if (result.kind === "auth")
+                    backend.errorKind = "auth"
                 backend.failed(result.kind)
             }
             done(result.ok)

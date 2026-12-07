@@ -188,9 +188,10 @@ function fromCache(text, service, projectId) {
         return null
     return {
         fetchedAt: data.fetchedAt,
-        tasks: data.tasks.map(function (t) {
+        tasks: data.tasks.filter(function (t) { return isObject(t) && typeof t.id === "string" }).map(function (t) {
+            var due = typeof t.due === "string" ? new Date(t.due) : null
             return {
-                id: t.id, projectId: t.projectId, title: t.title, due: t.due === null ? null : new Date(t.due),
+                id: t.id, projectId: t.projectId, title: t.title, due: due !== null && !isNaN(due.getTime()) ? due : null,
                 allDay: t.allDay, priority: t.priority, recurring: t.recurring,
             }
         }),
