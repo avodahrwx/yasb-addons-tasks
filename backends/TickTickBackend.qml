@@ -1,0 +1,102 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import "ticktick-map.js" as Map
+
+// TickTick through its Open API, with a personal token. Follows the backend contract in
+// .github/docs/specs/2026-12-06-tasks-design.md: tasks due up to daysAhead days ahead from POST /task/filter, and the undated
+// ones from the project's data, or the Inbox's
+QtObject {
+    id: backend
+
+    property string token
+    property string projectId
+    property int daysAhead: 7
+    property bool showUndated: true
+
+    property var tasks: []
+    property var projects: []
+    property bool projectsLoaded: false
+    property bool busy: false
+    property string errorKind: ""
+    readonly property bool configured: token !== ""
+    readonly property string serviceName: "TickTick"
+    readonly property string tokenName: "TICKTICK_TOKEN"
+    readonly property string tokenHelp: qsTr("In the TickTick web app: your avatar, Settings, Account, API Token")
+    readonly property string webUrl: Map.WEB_URL
+    readonly property string appUrl: Map.APP_URL
+    // Counts refreshes, so the replies of an older one are dropped
+    property int generation: 0
+
+    signal refreshed()
+    signal failed(string kind)
+
+    readonly property HttpClient http: HttpClient {
+        serviceName: backend.serviceName
+    }
+
+    function refresh() {
+        if (!configured)
+            return
+        generation += 1
+        const run = generation
+        const parts = { dated: null, undated: showUndated ? null : [], failed: false }
+        busy = true
+        const take = (result, key, parse) => {
+            if (run !== backend.generation || parts.failed)
+                return
+            if (!result.ok) {
+                parts.failed = true
+                backend.busy = false
+                backend.errorKind = result.kind
+                backend.failed(result.kind)
+                return
+            }
+            parts[key] = parse(result.data)
+            if (parts.dated === null || parts.undated === null)
+                return
+            backend.busy = false
+            backend.errorKind = ""
+            backend.tasks = parts.dated.concat(parts.undated)
+            backend.refreshed()
+        }
+        http.send("POST", Map.BASE + "/task/filter", token, Map.filterBody(projectId, new Date(), daysAhead),
+            result => take(result, "dated", Map.parseTasks))
+        if (showUndated)
+            http.send("GET", Map.BASE + Map.undatedPath(projectId), token, null,
+                result => take(result, "undated", Map.parseUndated))
+    }
+
+    function loadProjects(then: var) {
+        if (!configured)
+            return
+        http.send("GET", Map.BASE + "/project", token, null, result => {
+            if (result.ok) {
+                backend.projects = Map.parseProjects(result.data)
+                backend.projectsLoaded = true
+            }
+            if (typeof then === "function")
+                then(result.ok, result.kind)
+        })
+    }
+
+    function complete(task: var, done: var) {
+        http.send("POST", Map.BASE + Map.completePath(task), token, null, result => {
+            if (!result.ok) {
+                backend.errorKind = result.kind
+                backend.failed(result.kind)
+            }
+            done(result.ok)
+        })
+    }
+
+    function create(title: string, project: string, dueToday: bool, done: var) {
+        http.send("POST", Map.BASE + "/task", token, Map.createBody(title, project, dueToday, new Date()), result => {
+            if (!result.ok) {
+                backend.errorKind = result.kind
+                backend.failed(result.kind)
+            }
+            done(result.ok)
+        })
+    }
+}
