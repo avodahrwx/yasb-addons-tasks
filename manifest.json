@@ -1,0 +1,8 @@
+{
+  "id": "avodahrwx.tasks",
+  "type": "widget",
+  "title": "Tasks: your todo list on the bar",
+  "description": "What's due and overdue from TickTick or Todoist, a list to tick off and a field to jot new tasks. Needs a personal API token in YASB's .env",
+  "version": 1,
+  "released": "2026-12-06"
+}
