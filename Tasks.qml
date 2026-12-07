@@ -209,11 +209,23 @@ Item {
     Keys.onReturnPressed: togglePopup()
     Keys.onSpacePressed: togglePopup()
 
-    // The popup is a separate window, so hide it when the widget is destroyed
-    Component.onDestruction: {
-        // Hiding it from here wouldn't count it as closed, so the faster popup refresh would stay on
-        if (popup.visible)
+    // True while TasksState counts this widget's popup as open, so it's counted closed exactly once
+    property bool popupCounted: false
+
+    function countPopup(open) {
+        if (open === popupCounted)
+            return
+        popupCounted = open
+        if (open)
+            TasksState.popupOpened()
+        else
             TasksState.popupClosed()
+    }
+
+    // The popup is a separate window, so hide it when the widget is destroyed. Its onVisibleChanged may not run from
+    // here, so count it closed first, or the faster popup refresh would stay on
+    Component.onDestruction: {
+        countPopup(false)
         popup.hide()
     }
 
@@ -306,11 +318,11 @@ Item {
         exit: NumberAnimation { target: popup; property: "reveal"; to: 0; duration: root.settings.popupCloseDuration; easing.type: Easing.InCubic }
         onVisibleChanged: {
             if (visible) {
-                TasksState.popupOpened()
+                root.countPopup(true)
                 Qt.callLater(popupContent.focusQuickAdd)
             } else {
                 reveal = 0
-                TasksState.popupClosed()
+                root.countPopup(false)
             }
         }
 

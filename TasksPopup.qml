@@ -180,8 +180,9 @@ ColumnLayout {
 
             width: ListView.view.width
             settings: content.settings
+            // After a refused tick the list may already have rebuilt this row, and a destroyed row reads as null
             onTicked: taskId => content.tick(taskId, ok => {
-                if (!ok)
+                if (!ok && taskRow)
                     taskRow.reset()
             })
         }
