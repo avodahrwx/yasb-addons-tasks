@@ -95,9 +95,9 @@ Colours and fonts come from your theme, and each has a setting of its own in `Ta
 ## How it works
 
 Tasks sends requests only to the service you choose, `api.ticktick.com` or `api.todoist.com`, with your token. It
-keeps the last list it read in `%LOCALAPPDATA%\YASB\avodahrwx.tasks.cache.json`, so the badge shows as soon as YASB
-starts. YASB's log gets a line when a request fails, with the service, method, path and status, never your token
-or your tasks.
+keeps the last list it read in `cache.json` in its data folder, `%LOCALAPPDATA%\YASB\data\avodahrwx.tasks`, so the
+badge shows as soon as YASB starts. YASB's log gets a line when a request fails, with the service, method, path and
+status, never your token or your tasks.
 
 `node --test ".tests/*.test.js"` runs the tests. The design and plan are in `.github/docs`.
 

@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQuick
 import Yasb
+import Yasb.Common
 import "backends"
 import "tasks-logic.js" as Logic
 import "backends/http-logic.js" as HttpLogic
@@ -11,7 +12,8 @@ import "backends/http-logic.js" as HttpLogic
 QtObject {
     id: state
 
-    readonly property string cacheFile: "%LOCALAPPDATA%\\YASB\\avodahrwx.tasks.cache.json"
+    readonly property DataFolder dataFolder: DataFolder {}
+    readonly property string cacheFile: dataFolder.file("cache.json")
     property var config: Logic.resolveSettings({}, Logic.DEFAULTS)
     // False until the first configure(), which loads the cache and starts the first refresh
     property bool started: false
