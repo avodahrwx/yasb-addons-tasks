@@ -111,9 +111,18 @@ Item {
     }
     readonly property string edge: bar.edge
 
-    // Prefs: this widget's section of the settings file, and the entries it offers
+    // Prefs: this widget's section of the settings file, read through PrefsReader so it applies on a bar without
+    // Prefs too, and the entries it offers. Prefs calls prefsReload() after each Apply
     readonly property string prefsId: "avodahrwx.tasks"
-    property var prefsValues: ({})
+    readonly property PrefsReader stored: PrefsReader {
+        addon: root.prefsId
+    }
+    readonly property var prefsValues: stored.values
+
+    // Prefs calls this after it saves the settings file
+    function prefsReload() {
+        stored.reload()
+    }
     readonly property string prefsTitle: qsTr("Tasks")
 
     // The widget's own settings, as Logic.resolveSettings reads them

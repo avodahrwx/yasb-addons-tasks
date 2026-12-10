@@ -3,3 +3,4 @@ Tasks 1.0 Tasks.qml
 TasksPopup 1.0 TasksPopup.qml
 TaskRow 1.0 TaskRow.qml
 TasksTooltip 1.0 TasksTooltip.qml
+PrefsReader 1.0 PrefsReader.qml
