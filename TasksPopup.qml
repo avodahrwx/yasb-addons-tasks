@@ -118,6 +118,9 @@ ColumnLayout {
             font: content.settings.popupIconFont
             enabled: content.backend.configured && !content.backend.busy
             Accessible.name: qsTr("Refresh")
+            ToolTip.text: Accessible.name
+            ToolTip.visible: hovered
+            ToolTip.delay: 500
             onClicked: TasksState.refresh()
         }
 
@@ -125,6 +128,9 @@ ColumnLayout {
             text: content.settings.icons.open
             font: content.settings.popupIconFont
             Accessible.name: qsTr("Open %1").arg(content.backend.serviceName)
+            ToolTip.text: Accessible.name
+            ToolTip.visible: hovered
+            ToolTip.delay: 500
             onClicked: TasksState.openService()
         }
     }

@@ -56,7 +56,7 @@ Item {
         property color badgeColor: theme.colors.warning
         property color overdueBadgeColor: theme.colors.critical
         property color badgeTextColor: theme.colors.textOnAccent
-        property color textColor: theme.colors.textTertiary
+        property color textColor: theme.colors.textSecondary
         // The glyph turns into a warning sign in this colour when the token is missing or a refresh fails
         property color problemColor: theme.colors.critical
         property color criticalColor: theme.colors.critical
