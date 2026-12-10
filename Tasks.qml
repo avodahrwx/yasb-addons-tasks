@@ -112,8 +112,8 @@ Item {
     readonly property string edge: bar.edge
 
     // Prefs: this widget's section of the settings file, and the entries it offers
-    readonly property string settingsId: "avodahrwx.tasks"
-    property var userSettings: ({})
+    readonly property string prefsId: "avodahrwx.tasks"
+    property var prefsValues: ({})
     readonly property string prefsTitle: qsTr("Tasks")
 
     // The widget's own settings, as Logic.resolveSettings reads them
@@ -126,7 +126,7 @@ Item {
     // The defaults Prefs shows: the widget's own settings, checked
     readonly property var defaults: Logic.resolveSettings({}, ownSettings)
     // What applies: a valid Prefs value, otherwise the widget's own
-    readonly property var resolved: Logic.resolveSettings(userSettings, ownSettings)
+    readonly property var resolved: Logic.resolveSettings(prefsValues, ownSettings)
 
     readonly property var prefsItems: [
         { label: qsTr("Service"), key: "service", type: "choice", default: defaults.service,
