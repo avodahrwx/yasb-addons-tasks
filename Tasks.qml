@@ -50,6 +50,9 @@ Item {
         property bool hideWhenEmpty: false
         // "count" for a number, "dot" for a dot like YASB's Notifications
         property string badgeStyle: "count"
+        // The service's API address, such as http://127.0.0.1:18090. Leave it empty: it's for tests, which point it at
+        // a fake server, and your token is sent to it
+        property string serviceAddress: ""
         property color badgeColor: theme.colors.warning
         property color overdueBadgeColor: theme.colors.critical
         property color badgeTextColor: theme.colors.textOnAccent
@@ -183,15 +186,24 @@ Item {
         ? qsTr("Right click opens the %1 app").arg(backend.serviceName)
         : qsTr("Right click opens %1 on the web").arg(backend.serviceName)
 
-    onResolvedChanged: TasksState.configure(resolved)
-    Component.onCompleted: TasksState.configure(resolved)
+    // Later, not inside whichever binding read resolved first: configure() can switch the backend that binding reads
+    onResolvedChanged: Qt.callLater(handOver)
+    Component.onCompleted: handOver()
+
+    // The address first, since configure() can start a refresh
+    function handOver() {
+        TasksState.serviceAddress = settings.serviceAddress
+        TasksState.configure(resolved)
+    }
 
     // Next to the widget on the bar's side away from the screen edge, kept on the screen
     function placePopup() {
         const start = mapToGlobal(0, 0)
         const gap = settings.popupGap
-        let px = start.x + (width - popup.width) / 2
-        let py = edge === "bottom" ? start.y - popup.height - gap : start.y + height + gap
+        let px = edge === "left" ? start.x + width + gap
+            : edge === "right" ? start.x - popup.width - gap : start.x + (width - popup.width) / 2
+        let py = edge === "top" ? start.y + height + gap
+            : edge === "bottom" ? start.y - popup.height - gap : start.y + (height - popup.height) / 2
         const screen = root.Screen
         px = Math.max(screen.virtualX + 8, Math.min(px, screen.virtualX + screen.width - popup.width - 8))
         py = Math.max(screen.virtualY + 8, Math.min(py, screen.virtualY + screen.desktopAvailableHeight - popup.height - 8))

@@ -15,17 +15,22 @@ QtObject {
     readonly property DataFolder dataFolder: DataFolder {}
     readonly property string cacheFile: dataFolder.file("cache.json")
     property var config: Logic.resolveSettings({}, Logic.DEFAULTS)
+    // The services' API address from a widget's settings: "" for the services' own. Kept apart from config, so the
+    // Prefs settings file can't send the token elsewhere
+    property string serviceAddress: ""
     // False until the first configure(), which loads the cache and starts the first refresh
     property bool started: false
 
     readonly property TickTickBackend ticktick: TickTickBackend {
         token: Environment.value("TICKTICK_TOKEN")
+        address: state.config.service === "ticktick" ? state.serviceAddress : ""
         projectId: state.config.service === "ticktick" ? state.activeProjectId : ""
         daysAhead: state.config.daysAhead
         showUndated: state.config.showUndated
     }
     readonly property TodoistBackend todoist: TodoistBackend {
         token: Environment.value("TODOIST_TOKEN")
+        address: state.config.service === "todoist" ? state.serviceAddress : ""
         projectId: state.config.service === "todoist" ? state.activeProjectId : ""
         daysAhead: state.config.daysAhead
         showUndated: state.config.showUndated

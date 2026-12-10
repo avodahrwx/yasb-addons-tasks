@@ -10,6 +10,9 @@ QtObject {
     id: backend
 
     property string token
+    // The service's API address. "" is the service's own; a test points it at a fake server
+    property string address: ""
+    readonly property string base: address !== "" ? address : Map.BASE
     property string projectId
     property int daysAhead: 7
     property bool showUndated: true
@@ -61,17 +64,17 @@ QtObject {
             backend.tasks = parts.dated.concat(parts.undated)
             backend.refreshed()
         }
-        http.send("POST", Map.BASE + "/task/filter", token, Map.filterBody(projectId, new Date(), daysAhead),
+        http.send("POST", base + "/task/filter", token, Map.filterBody(projectId, new Date(), daysAhead),
             result => take(result, "dated", Map.parseTasks))
         if (showUndated)
-            http.send("GET", Map.BASE + Map.undatedPath(projectId), token, null,
+            http.send("GET", base + Map.undatedPath(projectId), token, null,
                 result => take(result, "undated", Map.parseUndated))
     }
 
     function loadProjects(then: var) {
         if (!configured)
             return
-        http.send("GET", Map.BASE + "/project", token, null, result => {
+        http.send("GET", base + "/project", token, null, result => {
             if (result.ok) {
                 backend.projects = Map.parseProjects(result.data)
                 backend.projectsLoaded = true
@@ -86,7 +89,7 @@ QtObject {
             done(false)
             return
         }
-        http.send("POST", Map.BASE + Map.completePath(task), token, null, result => {
+        http.send("POST", base + Map.completePath(task), token, null, result => {
             if (!result.ok) {
                 // Only a rejected token puts the bar in its problem state; the popup reports the other kinds itself
                 if (result.kind === "auth")
@@ -102,7 +105,7 @@ QtObject {
             done(false)
             return
         }
-        http.send("POST", Map.BASE + "/task", token, Map.createBody(title, project, dueToday, new Date()), result => {
+        http.send("POST", base + "/task", token, Map.createBody(title, project, dueToday, new Date()), result => {
             if (!result.ok) {
                 // Only a rejected token puts the bar in its problem state; the popup reports the other kinds itself
                 if (result.kind === "auth")

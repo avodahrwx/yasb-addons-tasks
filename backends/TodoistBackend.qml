@@ -10,6 +10,9 @@ QtObject {
     id: backend
 
     property string token
+    // The service's API address. "" is the service's own; a test points it at a fake server
+    property string address: ""
+    readonly property string base: address !== "" ? address : Map.BASE
     property string projectId
     property int daysAhead: 7
     property bool showUndated: true
@@ -41,7 +44,7 @@ QtObject {
     function fetchAll(pathFor: var, parse: var, run: int, done: var) {
         const items = []
         const next = (cursor, count) => {
-            http.send("GET", Map.BASE + pathFor(cursor), token, null, result => {
+            http.send("GET", base + pathFor(cursor), token, null, result => {
                 if (run !== -1 && run !== backend.generation)
                     return
                 if (!result.ok) {
@@ -137,7 +140,7 @@ QtObject {
             done(false)
             return
         }
-        http.send("POST", Map.BASE + Map.completePath(task), token, null, result => {
+        http.send("POST", base + Map.completePath(task), token, null, result => {
             if (!result.ok) {
                 // Only a rejected token puts the bar in its problem state; the popup reports the other kinds itself
                 if (result.kind === "auth")
@@ -153,7 +156,7 @@ QtObject {
             done(false)
             return
         }
-        http.send("POST", Map.BASE + "/tasks", token, Map.createBody(title, project, dueToday), result => {
+        http.send("POST", base + "/tasks", token, Map.createBody(title, project, dueToday), result => {
             if (!result.ok) {
                 // Only a rejected token puts the bar in its problem state; the popup reports the other kinds itself
                 if (result.kind === "auth")
