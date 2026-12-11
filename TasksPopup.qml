@@ -173,12 +173,11 @@ ColumnLayout {
         onAccepted: content.add()
     }
 
+    // The popup's side padding sits inside the list, which clips while it scrolls, so a row's focus ring has room
     ListView {
         id: list
 
         Layout.fillWidth: true
-        Layout.leftMargin: content.settings.popupPadding
-        Layout.rightMargin: content.settings.popupPadding
         Layout.preferredHeight: Math.min(contentHeight, content.settings.listMaxHeight)
         visible: content.backend.configured && !content.askToken && count > 0
         clip: true
@@ -190,7 +189,8 @@ ColumnLayout {
             Text {
                 required property string section
 
-                width: ListView.view.width
+                x: content.settings.popupPadding
+                width: ListView.view.width - 2 * content.settings.popupPadding
                 topPadding: 8
                 bottomPadding: 4
                 text: content.sectionTitle(section)
@@ -202,7 +202,8 @@ ColumnLayout {
         delegate: TaskRow {
             id: taskRow
 
-            width: ListView.view.width
+            x: content.settings.popupPadding
+            width: ListView.view.width - 2 * content.settings.popupPadding
             settings: content.settings
             // After a refused tick the list may already have rebuilt this row, and a destroyed row reads as null
             onTicked: taskId => content.tick(taskId, ok => {
