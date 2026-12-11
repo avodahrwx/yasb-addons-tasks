@@ -1,9 +1,12 @@
 # Tasks
 
-A YASB 3 widget for your todo list, from [TickTick](https://ticktick.com) or [Todoist](https://todoist.com). The bar
-shows a checklist with a badge for what's overdue or due today. Its popup lists your overdue, today's, upcoming and
-undated tasks to tick off, under a field for jotting new ones. Todoist support follows Todoist's API documentation and
-hasn't yet been tested against a live account.
+Tasks is a widget for the [YASB](https://github.com/amnweb/yasb) 3 status bar on Windows. It puts your
+[TickTick](https://ticktick.com) or [Todoist](https://todoist.com) tasks on the bar, so you can see what's due and tick
+things off without opening the app.
+
+The bar shows a checklist with a badge for what's overdue or due today. Its popup lists your overdue, today's, upcoming
+and undated tasks to tick off, under a field for jotting new ones. Todoist support follows Todoist's API documentation
+and hasn't yet been tested against a live account.
 
 ## Requirements
 
@@ -109,7 +112,7 @@ status, never your token or your tasks.
 - [YASB](https://github.com/amnweb/yasb): the status bar for Windows that these addons run on.
 - [yasb-addons](https://github.com/amnweb/yasb-addons): the official collection of YASB addons.
 
-### My Custom Themes & Addons
+### My other YASB projects
 
 - [Catelier](https://github.com/avodahrwx/catelier): a Catppuccin bar for YASB 3, with its Purrlescence theme, Taboret
   layout and widgets for komorebi and GlazeWM. It comes with Prefs, Displays, Drives and Tasks.
@@ -118,6 +121,11 @@ status, never your token or your tasks.
 - [Displays](https://github.com/avodahrwx/yasb-addons-displays): switch between Extended, Mirrored and one monitor
   alone, and set each monitor's brightness and contrast.
 - [Drives](https://github.com/avodahrwx/yasb-addons-drives): how full your drives are and how healthy each disk is.
+- [yasb-uxlint](https://github.com/avodahrwx/yasb-uxlint): renders an addon in other themes, in light and dark mode, on
+  every bar edge and at every display scale, and flags what its users would run into, such as faint text or a popup off
+  the screen.
+
+My other projects are on [my GitHub profile](https://github.com/avodahrwx).
 
 ## License
 
