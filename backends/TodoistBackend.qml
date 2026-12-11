@@ -25,7 +25,6 @@ QtObject {
     property string errorKind: ""
     readonly property bool configured: token !== ""
     readonly property string serviceName: "Todoist"
-    readonly property string tokenName: "TODOIST_TOKEN"
     readonly property string tokenHelp: qsTr("In Todoist: Settings, Integrations, Developer, API token")
     readonly property string webUrl: Map.WEB_URL
     // The desktop app, with %NAME% variables; TasksState checks that it exists

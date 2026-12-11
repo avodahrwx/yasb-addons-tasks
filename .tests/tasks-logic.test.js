@@ -155,3 +155,17 @@ test("fileUrl turns a Windows path into a file URL", () => {
     assert.equal(logic.fileUrl("C:\\Program Files (x86)\\TickTick\\TickTick.exe"),
         "file:///C:/Program Files (x86)/TickTick/TickTick.exe")
 })
+
+test("parseTokens reads tokens.json, and a broken file as no tokens", () => {
+    assert.deepEqual(logic.parseTokens('{"ticktick": " abc ", "todoist": 5, "other": "x"}'), { ticktick: "abc", todoist: "" })
+    assert.deepEqual(logic.parseTokens("{ broken"), { ticktick: "", todoist: "" })
+    assert.deepEqual(logic.parseTokens(""), { ticktick: "", todoist: "" })
+})
+
+test("withToken sets or clears one service's token without changing the old object", () => {
+    const before = { ticktick: "abc", todoist: "" }
+    assert.deepEqual(logic.withToken(before, "todoist", " xyz "), { ticktick: "abc", todoist: "xyz" })
+    assert.deepEqual(logic.withToken(before, "ticktick", ""), { ticktick: "", todoist: "" })
+    assert.deepEqual(logic.withToken(before, "other", "x"), before)
+    assert.deepEqual(before, { ticktick: "abc", todoist: "" })
+})

@@ -10,7 +10,7 @@ import "tasks-logic.js" as Logic
 
 // Tasks: what's due from TickTick or Todoist. The bar shows a checklist with a badge for what's overdue or due today;
 // the popup lists overdue, today's, upcoming and undated tasks to tick off, under a field that jots new ones. Right
-// click opens the service. The token comes from YASB's .env: TICKTICK_TOKEN or TODOIST_TOKEN
+// click opens the service. The popup asks for your API token, kept in the widget's data folder
 Item {
     id: root
 
@@ -23,6 +23,7 @@ Item {
         property string recurring
         property string refresh
         property string open
+        property string token
     }
 
     component Settings: QtObject {
@@ -74,6 +75,7 @@ Item {
             recurring: "\ue8ee"
             refresh: "\ue72c"
             open: "\ue8a7"
+            token: "\ue8d7"
         }
         property real itemRadius: purr?.itemRadius ?? 4
         property int rowSpacing: purr?.rowSpacing ?? 8
@@ -134,6 +136,7 @@ Item {
         showUndated: settings.showUndated, quickAddDue: settings.quickAddDue, openIn: settings.openIn,
         popupRefresh: settings.popupRefresh, backgroundRefresh: settings.backgroundRefresh,
         backgroundInterval: settings.backgroundInterval, badgeStyle: settings.badgeStyle,
+        hideWhenEmpty: settings.hideWhenEmpty,
     })
     // The defaults Prefs shows: the widget's own settings, checked
     readonly property var defaults: Logic.resolveSettings({}, ownSettings)
@@ -143,7 +146,7 @@ Item {
     readonly property var prefsItems: [
         { label: qsTr("Service"), key: "service", type: "choice", default: defaults.service,
           choices: [{ value: "ticktick", label: "TickTick" }, { value: "todoist", label: "Todoist" }],
-          hint: qsTr("Its token goes in YASB's .env file") },
+          hint: qsTr("The popup asks for its token") },
         { label: qsTr("Project"), key: "projectId", type: "choice", default: defaults.projectId,
           choices: Logic.projectChoices(TasksState.backend.projects, qsTr("All projects"), resolved.projectId,
               qsTr("Project not found")) },
@@ -155,12 +158,16 @@ Item {
           choices: [{ value: "none", label: qsTr("No date") }, { value: "today", label: qsTr("Due today") }] },
         { label: qsTr("Right click opens"), key: "openIn", type: "choice", default: defaults.openIn,
           choices: [{ value: "app", label: qsTr("Desktop app") }, { value: "web", label: qsTr("Web") }] },
+        { label: qsTr("While the popup is open, refresh every"), key: "popupRefresh", type: "number", min: 15,
+          max: 600, step: 15, unit: qsTr("s"), default: defaults.popupRefresh },
         { label: qsTr("Refresh in the background"), key: "backgroundRefresh", type: "toggle",
           default: defaults.backgroundRefresh },
         { label: qsTr("Every"), key: "backgroundInterval", type: "number", min: 1, max: 120, step: 1, unit: qsTr("min"),
           default: defaults.backgroundInterval },
         { label: qsTr("Badge"), key: "badgeStyle", type: "choice", default: defaults.badgeStyle,
           choices: [{ value: "count", label: qsTr("Count") }, { value: "dot", label: qsTr("Dot") }] },
+        { label: qsTr("Hide when nothing is due"), key: "hideWhenEmpty", type: "toggle",
+          default: defaults.hideWhenEmpty, hint: qsTr("It shows again when something is due, or goes wrong") },
     ]
 
     readonly property var backend: TasksState.backend
@@ -220,7 +227,7 @@ Item {
         popup.open()
     }
 
-    visible: !(settings.hideWhenEmpty && !problem && badgeState.count === 0)
+    visible: !(resolved.hideWhenEmpty && !problem && badgeState.count === 0)
     implicitWidth: glyph.implicitWidth + 4
     implicitHeight: settings.iconSize
     activeFocusOnTab: true
@@ -344,6 +351,7 @@ Item {
             } else {
                 reveal = 0
                 root.countPopup(false)
+                popupContent.changingToken = false
             }
         }
 

@@ -14,6 +14,9 @@ QtObject {
 
     readonly property DataFolder dataFolder: DataFolder {}
     readonly property string cacheFile: dataFolder.file("cache.json")
+    // Your API tokens, entered in the popup and kept in the data folder: { ticktick, todoist }
+    readonly property string tokensFile: dataFolder.file("tokens.json")
+    property var tokens: Logic.parseTokens(FileStore.exists(tokensFile) ? FileStore.read(tokensFile) : "")
     property var config: Logic.resolveSettings({}, Logic.DEFAULTS)
     // The services' API address from a widget's settings: "" for the services' own. Kept apart from config, so the
     // Prefs settings file can't send the token elsewhere
@@ -22,14 +25,14 @@ QtObject {
     property bool started: false
 
     readonly property TickTickBackend ticktick: TickTickBackend {
-        token: Environment.value("TICKTICK_TOKEN")
+        token: state.tokens.ticktick
         address: state.config.service === "ticktick" ? state.serviceAddress : ""
         projectId: state.config.service === "ticktick" ? state.activeProjectId : ""
         daysAhead: state.config.daysAhead
         showUndated: state.config.showUndated
     }
     readonly property TodoistBackend todoist: TodoistBackend {
-        token: Environment.value("TODOIST_TOKEN")
+        token: state.tokens.todoist
         address: state.config.service === "todoist" ? state.serviceAddress : ""
         projectId: state.config.service === "todoist" ? state.activeProjectId : ""
         daysAhead: state.config.daysAhead
@@ -52,7 +55,7 @@ QtObject {
     readonly property var visibleTasks: tasks.filter(task => hidden[task.id] !== true)
     property int openPopups: 0
     property int rateFailures: 0
-    // Set by a rejected token; refreshing stops until YASB reloads, which also rereads .env
+    // Set by a rejected token; refreshing stops until a new token is saved, or the service changes
     property bool authFailed: false
     // The time, kept current each minute, so tasks move between sections as the day goes on
     property double now: Date.now()
@@ -141,6 +144,23 @@ QtObject {
                 backend.loadProjects(null)
             refresh()
         }
+    }
+
+    // Saves the token for the service in use, or forgets it when it's empty, and refreshes with it
+    function saveToken(token: string): bool {
+        const next = Logic.withToken(tokens, config.service, token)
+        if (!FileStore.write(tokensFile, JSON.stringify(next, null, 2) + "\n")) {
+            console.warn("Tasks: couldn't write the tokens file")
+            return false
+        }
+        tokens = next
+        authFailed = false
+        rateFailures = 0
+        if (backend.configured) {
+            backend.loadProjects(null)
+            refresh()
+        }
+        return true
     }
 
     function popupOpened() {

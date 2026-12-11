@@ -5,7 +5,7 @@
 // The widget's settings, with their defaults
 var DEFAULTS = {
     service: "ticktick", projectId: "", daysAhead: 7, showUndated: true, quickAddDue: "none", openIn: "app",
-    popupRefresh: 60, backgroundRefresh: true, backgroundInterval: 10, badgeStyle: "count",
+    popupRefresh: 60, backgroundRefresh: true, backgroundInterval: 10, badgeStyle: "count", hideWhenEmpty: false,
 }
 
 var CHOICES = {
@@ -214,8 +214,33 @@ function fileUrl(path) {
     return "file:///" + path.replace(/\\/g, "/")
 }
 
+// Your API tokens, from tokens.json in the data folder: { ticktick, todoist }, "" for a service without one. A broken
+// file reads as no tokens, so the popup asks again
+function parseTokens(text) {
+    var result = { ticktick: "", todoist: "" }
+    try {
+        var parsed = JSON.parse(text)
+        if (isObject(parsed)) {
+            for (var service in result) {
+                if (typeof parsed[service] === "string")
+                    result[service] = parsed[service].trim()
+            }
+        }
+    } catch (error) {
+    }
+    return result
+}
+
+// The tokens with one service's token set, or removed when it's empty, as a new object
+function withToken(tokens, service, token) {
+    var result = parseTokens(JSON.stringify(isObject(tokens) ? tokens : {}))
+    if (result[service] !== undefined)
+        result[service] = typeof token === "string" ? token.trim() : ""
+    return result
+}
+
 if (typeof module !== "undefined")
     module.exports = {
         DEFAULTS, startOfDay, addDays, resolveSettings, sectionOf, group, badge, nextDue, dueKind, projectChoices,
-        projectName, projectMissing, toCache, fromCache, expandPath, fileUrl,
+        projectName, projectMissing, toCache, fromCache, expandPath, fileUrl, parseTokens, withToken,
     }

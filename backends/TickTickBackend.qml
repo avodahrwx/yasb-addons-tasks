@@ -24,7 +24,6 @@ QtObject {
     property string errorKind: ""
     readonly property bool configured: token !== ""
     readonly property string serviceName: "TickTick"
-    readonly property string tokenName: "TICKTICK_TOKEN"
     readonly property string tokenHelp: qsTr("In the TickTick web app: your avatar, Settings, Account, API Token")
     readonly property string webUrl: Map.WEB_URL
     // The desktop app, with %NAME% variables; TasksState checks that it exists

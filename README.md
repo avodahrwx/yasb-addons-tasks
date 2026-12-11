@@ -36,15 +36,15 @@ bars:
 
 ## Add your token
 
-Tasks talks to your service with a personal API token, kept in YASB's `.env` file in your config folder
-(`%USERPROFILE%\.config\yasb\.env`). Tasks never writes it anywhere else.
+Tasks talks to your service with a personal API token. The first time you open its popup, it asks for the token:
+paste it and press Enter.
 
-- **TickTick:** in the TickTick web app, click your avatar, then **Settings**, **Account**, **API Token**. Add the
-  line `TICKTICK_TOKEN=your-token`.
-- **Todoist:** in Todoist, go to **Settings**, **Integrations**, **Developer**, and copy the API token. Add the line
-  `TODOIST_TOKEN=your-token`, and choose Todoist in the settings. Todoist subtasks show as ordinary tasks.
+- **TickTick:** in the TickTick web app, click your avatar, then **Settings**, **Account**, **API Token**.
+- **Todoist:** in Todoist, go to **Settings**, **Integrations**, **Developer**, and copy the API token. Choose Todoist
+  in Prefs first, or the popup asks for a TickTick token. Todoist subtasks show as ordinary tasks.
 
-Exit and start YASB again after editing `.env`. A reload keeps the token YASB already had.
+To use another token later, click the key button at the top of the popup. If the service turns your token down, the
+popup asks for a new one.
 
 ## Use
 
@@ -62,48 +62,21 @@ service can't be reached, the checklist turns into a red warning sign; the toolt
 
 ## Change the options
 
-With [Prefs](https://github.com/avodahrwx/yasb-addons-prefs) on your bar, the Tasks section of its panel has the
-settings most people change. Without it, the options are in the `Settings` block at the top of `Tasks.qml`. An update
-replaces that file, so keep your changes in a widget of your own that wraps it. Save this as
-`widgets\MyTasks\MyTasks.qml` in your config folder and list `MyTasks` in `config.yaml` in place of
-`avodahrwx.tasks`:
-
-```qml
-import "../avodahrwx.tasks" as Addon
-
-Addon.Tasks {
-    settings {
-        service: "todoist"
-        daysAhead: 3
-    }
-}
-```
-
-| Setting | Default | What it does |
-| --- | --- | --- |
-| `service` | `"ticktick"` | `"ticktick"` or `"todoist"` |
-| `projectId` | `""` | One project's id, or `""` for all projects |
-| `daysAhead` | `7` | How many days ahead Upcoming reaches, 1 to 30 |
-| `showUndated` | `true` | The No date section |
-| `quickAddDue` | `"none"` | `"none"` adds tasks with no date; `"today"` makes them due today |
-| `openIn` | `"app"` | What a right click opens: `"app"` or `"web"` |
-| `popupRefresh` | `60` | Seconds between refreshes while the popup is open, 15 to 600 |
-| `backgroundRefresh` | `true` | Refresh while the popup is closed |
-| `backgroundInterval` | `10` | Minutes between those refreshes, 1 to 120 |
-| `hideWhenEmpty` | `false` | Hide the button when nothing is due; it stays visible when there's a problem |
-| `badgeStyle` | `"count"` | `"count"` or `"dot"` |
-
-Colours and fonts come from your theme, and each has a setting of its own in `Tasks.qml`.
+With [Prefs](https://github.com/avodahrwx/yasb-addons-prefs) on your bar, its panel has a Tasks section with every
+setting: the service, one project or all of them, how many days ahead Upcoming reaches, the No date section, whether
+new tasks are due today, what a right click opens, how often it refreshes with the popup open and in the background,
+the badge's style, and whether to hide the button when nothing is due. Prefs keeps your choices in its own data
+folder, so updates never touch them, and Tasks uses them on a bar without Prefs too. Colours and fonts come from your
+theme.
 
 ## How it works
 
 Tasks sends requests only to the service you choose, `api.ticktick.com` or `api.todoist.com`, with your token.
-`serviceAddress` in `Tasks.qml` replaces that address; it's there so tests can point Tasks at a fake service, so leave
-it empty.
 
-It keeps the last list it read in `cache.json` in its data folder, `%LOCALAPPDATA%\YASB\data\avodahrwx.tasks`, so
-the badge shows as soon as YASB starts. YASB's log gets a line when a request fails, with the service, method, path and
-status, never your token or your tasks.
+It keeps your token in `tokens.json` in its data folder, `%LOCALAPPDATA%\YASB\data\avodahrwx.tasks`, as plain text, the
+way YASB's own GitHub widget keeps its token. The last list it read is in `cache.json` beside it, so the badge shows as
+soon as YASB starts. YASB's log gets a line when a request fails, with the service, method, path and status, never your
+token or your tasks.
 
 `node --test ".tests/*.test.js"` runs the tests. The design and plan are in `.github/docs`.
 
